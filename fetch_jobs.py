@@ -8,7 +8,6 @@ from bs4 import BeautifulSoup
 # ==========================================================
 # 그린잡 레이더 실시간 수집 일꾼 (GitHub Actions 자동 실행용)
 # 대상: 잡알리오(API) + 나라일터(API) + 클린아이(웹)
-# 결과를 jobs.json 파일로 저장해 index.html 앱에 띄웁니다.
 # ==========================================================
 
 DATA_GO_KR_KEY = os.environ.get("DATA_GO_KR_KEY", "")
@@ -17,7 +16,7 @@ OUTPUT_FILE = "jobs.json"
 CERT_KEYWORDS = [
     "종자기사", "식물보호기사", "유기농업기사",
     "종자산업기사", "식물보호산업기사", "유기농업산업기사",
-    "한능검", "한국사", "운전면허", "컴활", "토스"
+    "농산물품질관리사", "나무의사"
 ]
 
 JOB_KEYWORDS = [
@@ -25,12 +24,16 @@ JOB_KEYWORDS = [
     "종자", "품종", "육묘", "시험포", "포장관리", "유전자원", "재배시험",
     "식물보호", "병해충", "방제", "수목", "녹지", "조경", "공원관리", "검역", "잔디", "산림보호", "농약판매",
     "유기농", "친환경", "토양", "농산물품질", "잔류농약", "생태복원", "농촌지도",
-    "농수산", "유통관리", "도매시장", "경영사무", "수출지원", "현장조사", "청년인턴", "행정체험", "국립공원지킴이"
+    "농수산", "유통관리", "도매시장", "수출지원", "국립공원지킴이"
 ]
 
-EXCLUDE_KEYWORDS = ["경비", "미화", "청소", "운전원", "조리", "간호", "보육"]
+# 불필요한 직무 정밀 차단 (운전직, 병원, 변호사, 수익시설 등)
+EXCLUDE_KEYWORDS = [
+    "경비", "미화", "청소", "운전원", "운전직", "운전.운송", "화물운송", "탑차",
+    "조리", "간호", "보육", "임상병리", "보건직", "보건.의료", "전산지원", "정보처리기사",
+    "변호사", "매입기술", "공사원가", "수익시설", "금융.보험"
+]
 
-# 원주 단계동 대중교통 기준 권역 + 춘천·성남 정식 포함
 ALLOWED_REGIONS = [
     "원주", "횡성", "제천", "여주", "양평", "단양", "홍천",
     "평창", "이천", "영주", "풍기", "서울", "청량리", "상봉",
@@ -46,10 +49,24 @@ MUST_CATCH_ORGS = [
 ]
 
 
+def detect_category(title, content=""):
+    t = f"{title} {content}".lower()
+    if any(k in t for k in ["종자", "품종", "육묘", "시험포", "유전자원", "재배"]):
+        return "종자·연구"
+    if any(k in t for k in ["식물보호", "병해충", "방제", "수목", "녹지", "조경", "검역", "잔디", "산림"]):
+        return "식물보호·산림"
+    if any(k in t for k in ["유기농", "친환경", "토양", "농산물품질", "잔류농약", "생태", "지킴이"]):
+        return "유기농·품질"
+    if any(k in t for k in ["농수산", "유통", "도매시장", "수출", "인턴", "경영", "사무"]):
+        return "유통·경영융합"
+    return "농업·농정"
+
+
 def is_matched(title, content="", region="", org=""):
     full_text = f"{title} {content} {org}".lower()
     region_org = f"{region} {title} {org}"
 
+    # 1. 제외 키워드가 있으면 무조건 탈락
     if any(ex.lower() in full_text for ex in EXCLUDE_KEYWORDS):
         return False
 
@@ -57,9 +74,11 @@ def is_matched(title, content="", region="", org=""):
     has_job = any(k.lower() in full_text for k in JOB_KEYWORDS)
     is_must_org = any(o in org for o in MUST_CATCH_ORGS)
 
+    # 2. 자격증 또는 핵심 직무 키워드 필수 (단, 핵심 농업 기관은 예외 허용)
     if not (has_cert or has_job or is_must_org):
         return False
 
+    # 3. 허용 권역 확인
     if not (any(r in region_org for r in ALLOWED_REGIONS) or is_must_org):
         return False
 
@@ -102,7 +121,7 @@ def fetch_jobalio():
                 "title": title,
                 "region": region,
                 "type": item.get("hireTypeNmLst", "공공기관"),
-                "category": "농업·농정",
+                "category": detect_category(title, content),
                 "deadline": format_date(item.get("pbancEndYmd")),
                 "posted": format_date(item.get("pbancBgngYmd")) or datetime.now().strftime("%Y-%m-%d"),
                 "salary": "",
@@ -149,7 +168,7 @@ def fetch_gojobs():
                 "title": title,
                 "region": region,
                 "type": "기간제/임기제",
-                "category": "농업·농정",
+                "category": detect_category(title, content),
                 "deadline": format_date(txt("rceptEndDe")),
                 "posted": format_date(txt("rceptBgngDe")) or datetime.now().strftime("%Y-%m-%d"),
                 "salary": "",
@@ -194,7 +213,7 @@ def fetch_cleaneye():
                 "title": title,
                 "region": region,
                 "type": "공공기관",
-                "category": "유통·경영융합",
+                "category": detect_category(title, org),
                 "deadline": deadline,
                 "posted": datetime.now().strftime("%Y-%m-%d"),
                 "salary": "",
