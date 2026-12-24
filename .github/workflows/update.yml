@@ -1,29 +1,31 @@
 name: Update GreenJob Radar
+
 on:
-schedule:
-# 한국시간(KST) 평일 오전 9시 ~ 오후 6시 30분 사이 30분마다 실행
-- cron: '0,30 0-9 * * 1-5'
-workflow_dispatch:  # 수동 즉시 실행 버튼
+  schedule:
+    - cron: '0,30 0-9 * * 1-5'
+  workflow_dispatch:
+
 permissions:
-contents: write
+  contents: write
+
 jobs:
-fetch-and-save:
-runs-on: ubuntu-latest
-steps:
-- uses: actions/checkout@v4
-- uses: actions/setup-python@v5
-with:
-python-version: '3.11'
-- name: Install dependencies
-run: pip install requests beautifulsoup4
-- name: Run fetch_jobs.py
-env:
-DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
-run: python fetch_jobs.py
-- name: Commit jobs.json
-run: |
-git config --local user.email "bot@github.com"
-git config --local user.name "GreenJobBot"
-git add jobs.json
-git commit -m "Update jobs.json" || exit 0
-git push
+  fetch-and-save:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install requests beautifulsoup4
+      - name: Run fetch_jobs.py
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+        run: python fetch_jobs.py
+      - name: Commit jobs.json
+        run: |
+          git config --local user.email "bot@github.com"
+          git config --local user.name "GreenJobBot"
+          git add jobs.json
+          git commit -m "Update jobs.json" || exit 0
+          git push
