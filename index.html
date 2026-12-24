@@ -1,0 +1,3711 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>그린잡 레이더 | 농업·공공 맞춤 채용 알림 허브</title>
+
+  <!-- Google Fonts: Inter & Noto Sans KR for crisp Korean + numeric legibility -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    // Configure Tailwind with class-based dark mode and custom emerald civic palette
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans KR"', 'Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              200: '#a7f3d0',
+              300: '#6ee7b7',
+              400: '#34d399',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+              800: '#065f46',
+              900: '#064e3b',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- D3.js for responsive visualization of matched jobs -->
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+
+  <!-- Tone.js for gentle synthesized notification chimes (no external audio URLs) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.min.js"></script>
+
+  <!-- Minimal helper styles solely for scrollbars, smooth transitions, and animations -->
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .no-scrollbar::-webkit-scrollbar {
+        display: none;
+      }
+      .no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+      }
+      .animate-fade-in {
+        animation: fadeIn 0.25s ease-out forwards;
+      }
+      .animate-slide-up {
+        animation: slideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+      @keyframes fadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+      @keyframes slideUp {
+        from { opacity: 0; transform: translateY(14px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      .glass-panel {
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased overflow-x-hidden selection:bg-emerald-200 selection:text-emerald-950 dark:selection:bg-emerald-800 dark:selection:text-emerald-50">
+
+  <!-- ============================
+       GLOBAL APP CONTAINER
+       ============================ -->
+  <div id="app" class="min-h-screen flex flex-col pb-24 md:pb-12">
+
+    <!-- STICKY TOP HEADER -->
+    <header class="sticky top-0 z-40 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/85 dark:bg-slate-900/85 glass-panel">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+        <!-- Brand Logo -->
+        <button id="btn-home-logo" class="flex items-center gap-2.5 text-left group focus:outline-none">
+          <div class="relative w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 text-white flex items-center justify-center shadow-sm shadow-emerald-500/20 group-hover:scale-105 transition-transform">
+            <!-- Inline SVG Radar Leaf Icon -->
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"></path>
+              <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"></path>
+            </svg>
+            <span class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-amber-400 ring-2 ring-white dark:ring-slate-900"></span>
+          </div>
+          <div class="leading-tight">
+            <div class="flex items-center gap-1.5">
+              <span class="font-extrabold text-base sm:text-lg tracking-tight text-slate-900 dark:text-white">그린잡 레이더</span>
+              <span class="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300">90분권 + 춘천·성남</span>
+            </div>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">단계동 대중교통 90분권(춘천·성남 포함) + 농업·공공 통합 허브</p>
+          </div>
+        </button>
+
+        <!-- Desktop Navigation Tabs -->
+        <nav class="hidden md:flex items-center gap-1 bg-slate-100/90 dark:bg-slate-800/80 p-1 rounded-xl" aria-label="메인 메뉴">
+          <button data-tab="feed" class="nav-tab-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all">맞춤 피드</button>
+          <button data-tab="sites" class="nav-tab-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all">전체 사이트</button>
+          <button data-tab="profile" class="nav-tab-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all">자격증·직무확장</button>
+          <button data-tab="alerts" class="nav-tab-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all">자동 알림 세팅</button>
+          <button data-tab="tracker" class="nav-tab-btn relative px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all">
+            알림·서류함
+            <span id="nav-unread-dot-desktop" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+          </button>
+        </nav>
+
+        <!-- Right Quick Controls -->
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <!-- Simulate Real-Time Scan Button -->
+          <button id="btn-scan-now" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs sm:text-sm font-semibold shadow-sm transition-all" title="신규 공고 업데이트 알림 테스트">
+            <svg id="scan-icon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"></path>
+              <path d="M21 3v5h-5"></path>
+            </svg>
+            <span class="hidden sm:inline">업데이트 스캔</span>
+            <span class="sm:hidden">스캔</span>
+          </button>
+
+          <!-- Sound Toggle -->
+          <button id="btn-sound-toggle" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors" title="알림음 켜기/끄기" aria-label="알림음 전환">
+            <svg id="icon-sound-on" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            </svg>
+            <svg id="icon-sound-off" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <line x1="23" y1="9" x2="17" y2="15"></line>
+              <line x1="17" y1="9" x2="23" y2="15"></line>
+            </svg>
+          </button>
+
+          <!-- Dark Mode Toggle -->
+          <button id="btn-theme-toggle" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors" title="라이트/다크 모드" aria-label="화면 테마 전환">
+            <svg id="icon-moon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+            <svg id="icon-sun" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="5"></circle>
+              <line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line>
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+              <line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line>
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT AREA -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-6 space-y-6">
+
+      <!-- =====================================
+           TAB 1: 맞춤 채용 피드 (FEED)
+           ===================================== -->
+      <section id="view-feed" class="space-y-5 animate-fade-in">
+
+        <!-- Transparency Banner: Honest notice about browser CORS + instant path to real alerts -->
+        <div class="rounded-2xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/90 dark:bg-amber-950/40 p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-start gap-2.5 text-xs sm:text-sm text-amber-900 dark:text-amber-200">
+            <span class="mt-0.5 shrink-0 inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-200 dark:bg-amber-800 text-amber-900 dark:text-amber-100 font-bold text-xs">!</span>
+            <div>
+              <span class="font-bold">실시간 연동 안내:</span> 웹 브라우저 보안(CORS) 정책상 외부 정부 사이트 자동 수집은 이 창 안에서 직접 실행할 수 없습니다. 현재 피드는 <span class="underline decoration-amber-400 font-semibold">실제 기관·직무 기반 예시(시뮬레이션) 데이터</span>이며, 진짜 실시간 폰 알림은 <strong>[자동 알림 세팅]</strong> 탭에서 0원으로 5분 만에 켤 수 있습니다.
+            </div>
+          </div>
+          <button data-goto-tab="alerts" class="shrink-0 inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition-colors">
+            실제 알림 켜기 →
+          </button>
+        </div>
+
+        <!-- Hero Dashboard KPI & Profile Strip -->
+        <div class="rounded-3xl bg-gradient-to-br from-emerald-800 via-emerald-700 to-teal-800 text-white p-5 sm:p-6 shadow-lg shadow-emerald-900/10">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+            <div class="space-y-2.5 max-w-2xl">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/15 text-emerald-50 text-[11px] font-semibold">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-300 animate-pulse"></span>
+                  감시 대상 <strong id="kpi-total-sites">37</strong>개 전체 사이트
+                </span>
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-400/25 text-amber-100 text-[11px] font-semibold">
+                  🚇 기준: 원주 단계동 90분 대중교통권 + 춘천·성남 포함
+                </span>
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/15 text-emerald-50 text-[11px] font-semibold">
+                  🎓 대학교 막학기(졸업예정) 반영
+                </span>
+              </div>
+              <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight leading-snug">
+                트리플 자격증 + 확장 직무 기반<br class="sm:hidden" /> 맞춤 채용 레이더
+              </h1>
+              <!-- Active Certifications Pills -->
+              <div id="hero-cert-pills" class="flex flex-wrap gap-1.5 pt-0.5">
+                <!-- Populated dynamically from state -->
+              </div>
+            </div>
+
+            <!-- 4 KPI Cards -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2.5 shrink-0">
+              <div class="rounded-2xl bg-white/10 backdrop-blur-sm border border-white/15 px-3.5 py-3">
+                <p class="text-[11px] text-emerald-100/90 font-medium">조건 매칭 공고</p>
+                <p class="text-2xl font-extrabold tabular-nums mt-0.5"><span id="kpi-matched-count">0</span><span class="text-xs font-medium ml-0.5">건</span></p>
+              </div>
+              <div class="rounded-2xl bg-white/10 backdrop-blur-sm border border-white/15 px-3.5 py-3">
+                <p class="text-[11px] text-emerald-100/90 font-medium">🚇 90분·춘천·성남</p>
+                <p class="text-2xl font-extrabold tabular-nums text-amber-300 mt-0.5"><span id="kpi-p1-count">0</span><span class="text-xs font-medium ml-0.5">건</span></p>
+              </div>
+              <div class="rounded-2xl bg-white/10 backdrop-blur-sm border border-white/15 px-3.5 py-3">
+                <p class="text-[11px] text-emerald-100/90 font-medium">저장·북마크</p>
+                <p class="text-2xl font-extrabold tabular-nums mt-0.5"><span id="kpi-saved-count">0</span><span class="text-xs font-medium ml-0.5">건</span></p>
+              </div>
+              <div class="rounded-2xl bg-white/10 backdrop-blur-sm border border-white/15 px-3.5 py-3">
+                <p class="text-[11px] text-emerald-100/90 font-medium">미확인 알림</p>
+                <p class="text-2xl font-extrabold tabular-nums text-rose-200 mt-0.5"><span id="kpi-unread-count">0</span><span class="text-xs font-medium ml-0.5">건</span></p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Search & Filter Control Card -->
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3.5">
+          <!-- Row 1: Search Input + Source Select + Sort + Add Custom Job -->
+          <div class="flex flex-col md:flex-row gap-2.5">
+            <div class="relative flex-1">
+              <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input id="feed-search" type="text" placeholder="기관명, 직무, 자격증(예: 종자, 병해충, 원주, 공단, 인턴) 검색..." class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all" />
+            </div>
+
+            <div class="flex flex-wrap sm:flex-nowrap gap-2">
+              <select id="feed-source-filter" aria-label="사이트 필터" class="flex-1 sm:flex-none px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <option value="all">전체 사이트</option>
+              </select>
+
+              <select id="feed-sort" aria-label="정렬 기준" class="flex-1 sm:flex-none px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <option value="score">매칭 추천순</option>
+                <option value="career">커리어 가치순</option>
+                <option value="salary">예상 임금 높은 순</option>
+                <option value="easy">난이도 낮은 순</option>
+                <option value="deadline">마감 임박순</option>
+                <option value="latest">최신 등록순</option>
+              </select>
+
+              <button id="btn-open-add-job" class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-100 hover:bg-slate-800 dark:hover:bg-white text-white dark:text-slate-900 text-xs sm:text-sm font-semibold transition-colors">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+                공고 직접 등록
+              </button>
+            </div>
+          </div>
+
+          <!-- Row 2: Region Priority Chips -->
+          <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+            <span class="text-[11px] font-bold text-slate-400 shrink-0 mr-0.5">권역</span>
+            <div id="region-filter-chips" class="flex items-center gap-1.5"></div>
+          </div>
+
+          <!-- Row 3: Employment Type Chips + Saved Only Toggle -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5 border-t border-slate-100 dark:border-slate-800">
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1">
+              <span class="text-[11px] font-bold text-slate-400 shrink-0 mr-0.5">유형</span>
+              <div id="type-filter-chips" class="flex items-center gap-1.5"></div>
+            </div>
+            <div class="flex items-center gap-3 text-xs font-medium text-slate-600 dark:text-slate-300">
+              <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                <input id="toggle-expanded" type="checkbox" checked class="w-4 h-4 accent-emerald-600 rounded" />
+                <span>💡 AI 확장직무 포함</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                <input id="toggle-saved-only" type="checkbox" class="w-4 h-4 accent-emerald-600 rounded" />
+                <span>북마크만</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Visualization Mini-Bar (D3 Responsive Charts) -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+            <div class="flex items-center justify-between mb-2">
+              <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">분야별 매칭 공고 분포</h2>
+              <span class="text-[11px] text-slate-400">자격증 + 확장 직무 기준</span>
+            </div>
+            <div id="chart-categories" class="w-full h-40"></div>
+          </div>
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+            <div class="flex items-center justify-between mb-2">
+              <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">단계동 대중교통 소요시간별 현황</h2>
+              <span class="text-[11px] text-slate-400">자차 제외 · 편도 90분 이내 + 춘천·성남 포함</span>
+            </div>
+            <div id="chart-regions" class="w-full h-40"></div>
+          </div>
+        </div>
+
+        <!-- Feed List Header -->
+        <div class="flex items-center justify-between px-1">
+          <p class="text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300">
+            표시된 공고 <span id="feed-visible-count" class="text-emerald-600 dark:text-emerald-400 font-extrabold">0</span>건
+            <span id="last-scan-time" class="text-[11px] text-slate-400 font-normal ml-2"></span>
+          </p>
+          <button id="btn-reset-filters" class="text-xs font-semibold text-slate-500 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors">필터 초기화</button>
+        </div>
+
+        <!-- Job Cards Grid -->
+        <div id="job-feed-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Empty State -->
+        <div id="feed-empty-state" class="hidden rounded-3xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/60 dark:bg-slate-900/50 py-14 px-6 text-center space-y-3">
+          <div class="text-4xl">🌾</div>
+          <h3 class="font-bold text-slate-800 dark:text-slate-100">조건에 맞는 공고가 없습니다</h3>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">검색어를 줄이거나 [AI 확장직무 포함] 또는 필터를 초기화해 보세요.</p>
+          <button id="btn-empty-reset" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">전체 공고 다시 보기</button>
+        </div>
+      </section>
+
+      <!-- =====================================
+           TAB 2: 전체 사이트 원터치 레이더 (SITES)
+           ===================================== -->
+      <section id="view-sites" class="hidden space-y-5 animate-fade-in">
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <h2 class="text-lg sm:text-xl font-extrabold tracking-tight">전체 감시 사이트 원터치 디렉토리</h2>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">대화에서 안내한 모든 공공기관·공무원·지자체·농협·관공서 알바 사이트를 빠짐없이 모았습니다. 검색어를 복사하고 바로 열기 버튼으로 빠르게 확인하세요.</p>
+          </div>
+          <div class="shrink-0 flex items-center gap-3">
+            <div class="text-right">
+              <p class="text-[11px] font-semibold text-slate-400">오늘 확인 진행도</p>
+              <p class="text-base font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums"><span id="sites-checked-count">0</span> / <span id="sites-total-count">0</span></p>
+            </div>
+            <button id="btn-reset-site-checks" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">체크 초기화</button>
+          </div>
+        </div>
+
+        <!-- Quick Copy Keyword Toolbar -->
+        <div class="rounded-2xl bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="text-xs sm:text-sm">
+            <span class="font-bold text-emerald-900 dark:text-emerald-200">원클릭 복사 추천 검색어:</span>
+            <span class="text-emerald-800 dark:text-emerald-300 ml-1">사이트 검색창에 그대로 붙여넣어 보세요</span>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button data-copy="종자" class="copy-chip px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold text-emerald-800 dark:text-emerald-200 hover:bg-emerald-100 dark:hover:bg-emerald-900 transition-colors">종자</button>
+            <button data-copy="식물보호" class="copy-chip px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold text-emerald-800 dark:text-emerald-200 hover:bg-emerald-100 dark:hover:bg-emerald-900 transition-colors">식물보호</button>
+            <button data-copy="병해충" class="copy-chip px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold text-emerald-800 dark:text-emerald-200 hover:bg-emerald-100 dark:hover:bg-emerald-900 transition-colors">병해충</button>
+            <button data-copy="유기농" class="copy-chip px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold text-emerald-800 dark:text-emerald-200 hover:bg-emerald-100 dark:hover:bg-emerald-900 transition-colors">유기농</button>
+            <button data-copy="농업기술센터" class="copy-chip px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold text-emerald-800 dark:text-emerald-200 hover:bg-emerald-100 dark:hover:bg-emerald-900 transition-colors">농업기술센터</button>
+            <button data-copy="치악산 국립공원" class="copy-chip px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold text-emerald-800 dark:text-emerald-200 hover:bg-emerald-100 dark:hover:bg-emerald-900 transition-colors">치악산 국립공원</button>
+          </div>
+        </div>
+
+        <!-- Grouped Sites Container -->
+        <div id="sites-container" class="space-y-6">
+          <!-- Populated dynamically -->
+        </div>
+      </section>
+
+      <!-- =====================================
+           TAB 3: 자격증·직무확장 & 내 스펙 (PROFILE)
+           ===================================== -->
+      <section id="view-profile" class="hidden space-y-5 animate-fade-in">
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+          <h2 class="text-lg sm:text-xl font-extrabold tracking-tight">보유 자격증 & AI 연관 직무 확장 레이더</h2>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">버튼을 눌러 자격증·키워드·제외어·희망 지역을 수정하면 <strong>맞춤 피드 점수</strong>와 <strong>자동 알림 쿼리·파이썬 코드</strong>가 즉시 함께 갱신됩니다.</p>
+        </div>
+
+        <!-- User Core Qualifications Editor -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <!-- Certifications & Specs -->
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm sm:text-base font-bold">🏅 보유 자격증·어학·경험 프로필</h3>
+              <span class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">클릭해서 활성/비활성</span>
+            </div>
+            <div id="profile-certs-list" class="flex flex-wrap gap-2"></div>
+            <div class="flex gap-2 pt-1">
+              <input id="input-new-cert" type="text" placeholder="추가 자격증 입력 (예: 농산물품질관리사)" class="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <button id="btn-add-cert" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">추가</button>
+            </div>
+            <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 p-3 text-xs text-slate-600 dark:text-slate-300 space-y-1">
+              <p class="font-bold text-slate-800 dark:text-slate-100">📌 반영된 기본 이력 요약</p>
+              <p>• <strong>학력/상태:</strong> 대학교 막학기(졸업예정) · 2027년 1월 입사 가능</p>
+              <p>• <strong>직업훈련/OA:</strong> 컴퓨터활용능력 1급 취득 실기 과정 이수</p>
+              <p>• <strong>일경험:</strong> 구리농수산물공사 인턴형 직무(경영·사무), 리모트 인턴십</p>
+              <p>• <strong>봉사/면허:</strong> VMS 28시간 40분 (최근 3년 이내 인정), 운전면허 2종 보통</p>
+            </div>
+          </div>
+
+          <!-- Regions & Exclude Keywords -->
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-sm sm:text-base font-bold">🗺️ 희망 근무 권역 (원주 단계동 대중교통 기준)</h3>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800 dark:bg-indigo-900/50 dark:text-indigo-200">90분권 + 춘천·성남 포함</span>
+            </div>
+            <div class="space-y-3 text-xs">
+              <div>
+                <p class="font-bold text-rose-600 dark:text-rose-400 mb-1.5">⚡ 1순위 · 60분 이내 초근접 (최우선 알림)</p>
+                <div id="profile-r1-list" class="flex flex-wrap gap-1.5"></div>
+              </div>
+              <div>
+                <p class="font-bold text-indigo-700 dark:text-indigo-400 mb-1.5">🚇 2순위 · 60~90분 통근권 (춘천·성남 정식 포함)</p>
+                <div id="profile-t90-list" class="flex flex-wrap gap-1.5"></div>
+              </div>
+              <div>
+                <p class="font-bold text-emerald-700 dark:text-emerald-400 mb-1.5">📍 3순위 · 기존 희망권 (90분 초과 · 이주/자취)</p>
+                <div id="profile-r2-list" class="flex flex-wrap gap-1.5"></div>
+              </div>
+              <div>
+                <p class="font-bold text-sky-700 dark:text-sky-400 mb-1.5">🌊 4순위 · 부울경 희망권</p>
+                <div id="profile-r3-list" class="flex flex-wrap gap-1.5"></div>
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
+              <p class="text-xs font-bold text-slate-700 dark:text-slate-200">🚫 알림 제외 키워드 (불필요한 공고 자동 필터)</p>
+              <div id="profile-exclude-list" class="flex flex-wrap gap-1.5"></div>
+              <div class="flex gap-2">
+                <input id="input-new-exclude" type="text" placeholder="제외 단어 추가 (예: 일용직)" class="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-rose-500" />
+                <button id="btn-add-exclude" class="px-3.5 py-2 rounded-xl bg-slate-700 hover:bg-slate-800 text-white text-xs font-bold">추가</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Transit 90-Minute Commute Matrix from Dangye-dong, Wonju -->
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-3.5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">🚇 강원 원주시 단계동 출발 · 대중교통 90분 이내 + 춘천·성남 포함 상세 노선표</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">단계동 생활권(원주종합버스터미널·원주역·만종역·서원주역)에서 도보·시내버스 접근 시간(+약 10~25분)을 감안한 편도 기준입니다. 춘천·성남은 요청에 따라 정식 포함되었습니다.</p>
+            </div>
+            <span class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-[11px] font-bold text-slate-700 dark:text-slate-200">총 <span id="transit-region-count">0</span>개 시·군 포함</span>
+          </div>
+          <div id="transit-map-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- AI Suggested Expanded Domains -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between px-1">
+            <h3 class="text-base sm:text-lg font-extrabold">💡 자격증·스펙 기반 AI 추가 제안 직무 (놓치기 쉬운 알짜 분야)</h3>
+            <span class="text-xs text-slate-500">키워드 클릭 시 레이더 감시 ON/OFF</span>
+          </div>
+          <div id="expanded-domains-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================
+           TAB 4: 실시간 자동 알림 세팅 (ALERTS)
+           ===================================== -->
+      <section id="view-alerts" class="hidden space-y-5 animate-fade-in">
+        <!-- Step 0: Header & Browser Notification Tester -->
+        <div class="rounded-2xl bg-gradient-to-r from-slate-900 to-emerald-950 text-white p-5 sm:p-6 shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="space-y-1.5">
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-bold">비전공자 OK · 서버비 0원 무료 세팅</span>
+            <h2 class="text-lg sm:text-xl font-extrabold">새 공고가 뜰 때마다 스마트폰으로 진짜 알림 받기</h2>
+            <p class="text-xs sm:text-sm text-slate-300">아래 3가지 방법 중 편한 것만 켜두세요. 특히 <strong>① 구글 알리미</strong>와 <strong>② 고용24 앱</strong>은 코딩 없이 5분이면 끝납니다.</p>
+          </div>
+          <div class="flex flex-wrap gap-2 shrink-0">
+            <button id="btn-test-browser-notif" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs sm:text-sm font-bold transition-colors shadow-sm">
+              🔔 브라우저 알림 테스트
+            </button>
+          </div>
+        </div>
+
+        <!-- Method 1: Google Alerts Query Generator (Zero Code!) -->
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <span class="text-[11px] font-extrabold text-emerald-600 dark:text-emerald-400">추천 1순위 · 완전 무료 · 1분 완성</span>
+              <h3 class="text-base font-extrabold mt-0.5">구글 알리미(Google Alerts) 맞춤형 감시 문장 자동 생성기</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">아래 문장을 복사해 구글 알리미에 등록하고 빈도를 <strong>'수시로'</strong>로 맞추면, 새 공고 직링이 Gmail 푸시로 바로 도착합니다.</p>
+            </div>
+            <a href="https://www.google.co.kr/alerts" target="_blank" rel="noopener noreferrer" class="shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-colors">
+              구글 알리미 열기 ↗
+            </a>
+          </div>
+          <div id="google-alerts-cards" class="space-y-3">
+            <!-- Populated dynamically based on user's active profile -->
+          </div>
+        </div>
+
+        <!-- Method 2: Work24 / GoJobs Native Alert Checklist -->
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-3">
+          <span class="text-[11px] font-extrabold text-sky-600 dark:text-sky-400">추천 2순위 · 스마트폰 전용 앱 푸시</span>
+          <h3 class="text-base font-extrabold">고용24 · 나라일터 · Web Alert 설정 체크리스트</h3>
+          <div id="native-alert-checklist" class="space-y-2">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Method 3: Dynamic Telegram Bot + GitHub Actions Code Generator -->
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <span class="text-[11px] font-extrabold text-violet-600 dark:text-violet-400">추천 3순위 · 24시간 텔레그램 푸시 자동화</span>
+              <h3 class="text-base font-extrabold mt-0.5">내 조건 반영 텔레그램 봇 코드 (job_alert.py + cron.yml)</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">자격증·직무확장 탭에서 바꾼 키워드와 제외어, 원주권 최우선 설정, 모든 대상 기관명이 <strong>실시간으로 자동 반영</strong>됩니다.</p>
+            </div>
+            <div class="flex gap-2 shrink-0">
+              <button id="btn-copy-python" class="px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-700 text-white text-xs font-bold transition-colors">Python 코드 복사</button>
+              <button id="btn-copy-yaml" class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-bold transition-colors">GitHub YAML 복사</button>
+            </div>
+          </div>
+
+          <!-- Toggleable Code Preview -->
+          <div class="flex gap-2 border-b border-slate-200 dark:border-slate-800 pb-2">
+            <button data-code-tab="py" class="code-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900">job_alert.py</button>
+            <button data-code-tab="yml" class="code-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">.github/workflows/cron.yml</button>
+          </div>
+          <pre class="rounded-xl bg-slate-950 text-emerald-200 p-4 text-[11px] sm:text-xs overflow-x-auto max-h-80 leading-relaxed font-mono"><code id="generated-code-output"></code></pre>
+        </div>
+
+        <!-- Method 4: Optional OpenAPI Direct Fetch Test (Experimental) -->
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span class="text-[11px] font-extrabold text-amber-600 dark:text-amber-400">선택 기능 · 공공데이터포털 인증키 보유 시</span>
+              <h3 class="text-base font-extrabold mt-0.5">잡알리오 공공데이터 API 직접 조회 테스트</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">data.go.kr에서 발급받은 일반인증키(Decoding)를 입력하면 브라우저에서 직접 호출을 시도합니다. (브라우저 CORS 차단 시 안내 메시지가 표시됩니다.)</p>
+            </div>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="input-api-key" type="password" placeholder="공공데이터포털 일반인증키(Decoding) 입력" class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <button id="btn-test-api" class="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-bold transition-colors shrink-0">실시간 호출 시도</button>
+          </div>
+          <div id="api-test-status" class="hidden rounded-xl p-3 text-xs"></div>
+        </div>
+      </section>
+
+      <!-- =====================================
+           TAB 5: 알림 로그 & 서류 체크리스트 (TRACKER)
+           ===================================== -->
+      <section id="view-tracker" class="hidden space-y-5 animate-fade-in">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- Alert History Log -->
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h2 class="text-base sm:text-lg font-extrabold">🔔 실시간 감지 알림 로그</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400">상단 [업데이트 스캔]으로 감지된 신규 공고와 직접 등록 기록</p>
+              </div>
+              <button id="btn-mark-all-read" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-xs font-semibold transition-colors">모두 읽음</button>
+            </div>
+            <div id="alert-log-list" class="space-y-2.5 max-h-[480px] overflow-y-auto pr-1">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <!-- Public Application Essential Document Checklist -->
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h2 class="text-base sm:text-lg font-extrabold">📋 공공기관·지자체 지원 필수 서류 체크</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400">제출 전 실수를 막는 맞춤형 점검표 (이전 상담 주의사항 반영)</p>
+              </div>
+              <span id="doc-progress-badge" class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300 text-xs font-bold tabular-nums">0 / 0</span>
+            </div>
+            <div id="doc-checklist-items" class="space-y-2">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Applied & Saved Jobs Manager -->
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base sm:text-lg font-extrabold">📌 북마크 & 지원 완료 관리</h2>
+            <span id="tracker-saved-summary" class="text-xs font-semibold text-slate-500"></span>
+          </div>
+          <div id="tracker-saved-list" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- MOBILE BOTTOM NAVIGATION BAR -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 glass-panel px-2 pb-[env(safe-area-inset-bottom)]" aria-label="모바일 하단 메뉴">
+      <div class="grid grid-cols-5 h-16">
+        <button data-tab="feed" class="mob-tab-btn flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9.5 12 3l9 6.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1z"/></svg>
+          <span>피드</span>
+        </button>
+        <button data-tab="sites" class="mob-tab-btn flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          <span>사이트</span>
+        </button>
+        <button data-tab="profile" class="mob-tab-btn flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+          <span>직무확장</span>
+        </button>
+        <button data-tab="alerts" class="mob-tab-btn flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span>알림세팅</span>
+        </button>
+        <button data-tab="tracker" class="mob-tab-btn relative flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span>로그·서류</span>
+          <span id="nav-unread-dot-mobile" class="hidden absolute top-1.5 right-3 min-w-[16px] h-[16px] px-1 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center">0</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- ============================
+       MODAL: JOB DETAIL & CHECKLIST
+       ============================ -->
+  <div id="modal-job-detail" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/60 backdrop-blur-sm">
+    <div class="w-full sm:max-w-xl bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[90vh] flex flex-col animate-slide-up">
+      <div class="p-5 border-b border-slate-100 dark:border-slate-800 flex items-start justify-between gap-3">
+        <div id="modal-job-header" class="space-y-1.5"></div>
+        <button id="btn-close-job-modal" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400" aria-label="닫기">✕</button>
+      </div>
+      <div id="modal-job-body" class="p-5 overflow-y-auto space-y-4 text-sm"></div>
+      <div id="modal-job-footer" class="p-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap gap-2 justify-end"></div>
+    </div>
+  </div>
+
+  <!-- ============================
+       MODAL: ADD CUSTOM JOB
+       ============================ -->
+  <div id="modal-add-job" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/60 backdrop-blur-sm">
+    <form id="form-add-job" class="w-full sm:max-w-lg bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[90vh] flex flex-col animate-slide-up">
+      <div class="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <h3 class="text-base font-extrabold">관심 공고 직접 등록 & 자동 매칭</h3>
+        <button type="button" id="btn-close-add-modal" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400">✕</button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-3 text-sm">
+        <div>
+          <label class="block text-xs font-bold mb-1">공고 제목 *</label>
+          <input name="title" required placeholder="예: 2027년 상반기 종자검사 보조 기간제근로자 채용" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold mb-1">기관명 *</label>
+            <input name="org" required placeholder="예: 국립종자원 강원지원" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">출처 사이트</label>
+            <input name="source" value="나라일터" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-bold mb-1">근무지역 *</label>
+            <input name="region" required placeholder="예: 강원 원주" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">고용형태</label>
+            <select name="type" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option>기간제/임기제</option>
+              <option>공무직(무기)</option>
+              <option>정규직/신입</option>
+              <option>인턴/일경험</option>
+              <option>공무원</option>
+              <option>관공서 알바</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">마감일</label>
+            <input name="deadline" type="date" value="2027-01-10" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">원문 직링 URL</label>
+          <input name="url" type="url" placeholder="https://www.gojobs.go.kr" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">예상 급여 (선택 · 비워두면 자동 추정)</label>
+          <input name="salary" placeholder="예: 월 약 230만원 (세전/주5일)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">주요 업무 · 자격요건 메모</label>
+          <textarea name="summary" rows="3" placeholder="예: 종자기사/식물보호기사 우대, 운전면허 2종 보통 소지자" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+        </div>
+      </div>
+      <div class="p-4 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-2">
+        <button type="button" id="btn-cancel-add-job" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold">취소</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">등록 & 매칭 점수 계산</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ============================
+       TOAST NOTIFICATION STACK
+       ============================ -->
+  <div id="toast-container" class="fixed top-20 right-4 z-[60] flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
+
+  <!-- ============================
+       APPLICATION JAVASCRIPT
+       ============================ -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* =====================================================================
+         1. MASTER DATA: ALL MENTIONED SITES, EXPANDED DOMAINS, SAMPLE JOBS
+         ===================================================================== */
+
+      // Complete directory of every site mentioned across the conversation & notebook
+      const SITE_DIRECTORY = [
+        // Category 1: 공공기관·공기업 통합 채용 포털
+        {
+          id: 'jobalio',
+          group: '공공기관·공기업 통합 채용 포털',
+          name: '잡알리오 (ALIO)',
+          url: 'https://job.alio.go.kr/',
+          alertType: '오픈API 지원',
+          alertBadgeColor: 'emerald',
+          desc: '농어촌공사·aT·농정원·축평원·국립공원공단 등 국가 공공기관 정규직·공무직·체험형 인턴 통합 조회',
+          tip: 'NCS 직무분류 → 농림어업 선택 + 근무지 강원·경기·서울·부산·경남 체크'
+        },
+        {
+          id: 'cleaneye',
+          group: '공공기관·공기업 통합 채용 포털',
+          name: '클린아이 잡플러스',
+          url: 'https://job.cleaneye.go.kr/',
+          alertType: '구글 알리미 추천',
+          alertBadgeColor: 'blue',
+          desc: '지방공기업·출자·출연기관 통합. 구리·수원·부산 농수산물공사 및 지자체 시설관리공단 공고 핵심',
+          tip: '공원·녹지·유통·경영사무 키워드로 주기적 스캔 권장'
+        },
+
+        // Category 2: 국가·지자체 공무원, 공무직, 기간제
+        {
+          id: 'gojobs',
+          group: '시청·도청·국가기관 (공무원·공무직·기간제)',
+          name: '나라일터',
+          url: 'https://www.gojobs.go.kr/',
+          alertType: '자체 맞춤메일·API',
+          alertBadgeColor: 'emerald',
+          desc: '시·군청, 농업기술센터, 중앙부처 공무직·기간제·임기제 공고가 가장 활발하게 올라오는 필수 사이트',
+          tip: '마이페이지 맞춤채용정보 메일링 ON + 직종 농림어업 필터 즐겨찾기'
+        },
+        {
+          id: 'local_gosi',
+          group: '시청·도청·국가기관 (공무원·공무직·기간제)',
+          name: '지방자치단체 인터넷원서접수센터',
+          url: 'https://local.gosi.go.kr/',
+          alertType: '연간 일정 체크',
+          alertBadgeColor: 'slate',
+          desc: '지방직 9급·7급 일반농업·녹지·축산·농촌지도사·연구사 공개/경력경쟁 원서접수',
+          tip: '기사 자격증 소지자는 가산점/경채 응시요건 필히 확인'
+        },
+        {
+          id: 'gosi',
+          group: '시청·도청·국가기관 (공무원·공무직·기간제)',
+          name: '사이버국가고시센터',
+          url: 'https://www.gosi.kr/',
+          alertType: '연간 일정 체크',
+          alertBadgeColor: 'slate',
+          desc: '농림축산식품부·농촌진흥청 등 중앙부처 국가직 일반농업/식물검역직 채용 공고',
+          tip: '원서접수 기간 알림과 한능검/토스 어학 기준 확인'
+        },
+        {
+          id: 'gwjob',
+          group: '시청·도청·국가기관 (공무원·공무직·기간제)',
+          name: '강원도일자리정보망 (원주)',
+          url: 'https://job.gwd.go.kr/gwjob/job/gw_public_jobs/pj_wonju',
+          alertType: '수동 즐겨찾기',
+          alertBadgeColor: 'amber',
+          desc: '강원특별자치도 및 원주시 공공일자리·지자체 사업 통합 확인',
+          tip: '원주 왕복 1시간권 공공근로·기간제 동시 체크 가능'
+        },
+
+        // Category 3: 농업·산림·환경 핵심 기관 & 농협
+        {
+          id: 'seed',
+          group: '농업·산림·환경 핵심 기관 & 농협',
+          name: '국립종자원 (원주 강원지원 포함)',
+          url: 'https://www.seed.go.kr/seed/index.do',
+          alertType: '구글 알리미 추천',
+          alertBadgeColor: 'blue',
+          desc: '종자기사 1순위 직격 기관! 보급종 검사, 품종보호, 종자정선 기간제 및 청년인턴',
+          tip: '강원지원·충북지원·식량종자과 인사·채용 게시판 즐겨찾기'
+        },
+        {
+          id: 'naqs',
+          group: '농업·산림·환경 핵심 기관 & 농협',
+          name: '국립농산물품질관리원 (원주·제천)',
+          url: 'https://www.naqs.go.kr/',
+          alertType: '구글 알리미 추천',
+          alertBadgeColor: 'blue',
+          desc: '유기농업기사 직격! 농업경영체등록조사원(공무직), 친환경 인증, 잔류농약·원산지 조사',
+          tip: '원주사무소·제천·단양사무소·충북/강원지원 공고 수시 확인'
+        },
+        {
+          id: 'rda',
+          group: '농업·산림·환경 핵심 기관 & 농협',
+          name: '농촌진흥청 (채용 원서접수)',
+          url: 'https://apply.rda.go.kr/',
+          alertType: '구글 알리미 추천',
+          alertBadgeColor: 'blue',
+          desc: '연구직·지도직 경채 및 시험포장·유전자원·재배시험 보조(수원·전주·평창 고령지연구소)',
+          tip: '국립농업과학원·국립식량과학원 기간제 공고도 함께 연동 체크'
+        },
+        {
+          id: 'qia',
+          group: '농업·산림·환경 핵심 기관 & 농협',
+          name: '농림축산검역본부',
+          url: 'https://www.qia.go.kr/',
+          alertType: '구글 알리미 추천',
+          alertBadgeColor: 'blue',
+          desc: '식물보호기사 핵심! 식물검역·외래병해충 예찰·방제 분야 (영남지역본부 부산 포함)',
+          tip: '식물검역직 및 기간제 검역 보조 공고 상시 감시'
+        },
+        {
+          id: 'knps',
+          group: '농업·산림·환경 핵심 기관 & 농협',
+          name: '국립공원공단 (원주 본사·치악산)',
+          url: 'https://www.knps.or.kr/',
+          alertType: '잡알리오 연동',
+          alertBadgeColor: 'emerald',
+          desc: '원주 혁신도시 본사 및 치악산국립공원사무소 생태복원·공원지킴이·행정인턴',
+          tip: '국립공원지킴이는 고용24 정부지원 일자리 채용관에서도 접수'
+        },
+        {
+          id: 'forest_air',
+          group: '농업·산림·환경 핵심 기관 & 농협',
+          name: '산림청 산림항공본부 (원주)',
+          url: 'https://fao.forest.go.kr/kfsweb/cop/bbs/selectBoardList.do?bbsId=BBSMSTR_1034&mn=UFAO_03_01_04&ctgryLrcls=CTGRY126',
+          alertType: '수동 즐겨찾기',
+          alertBadgeColor: 'amber',
+          desc: '원주 소재 산림항공본부 산림병해충 방제 지원·공무직·임기제 채용 게시판',
+          tip: '식물보호기사·한능검 우대 가능 공고 수시 확인'
+        },
+        {
+          id: 'ekr',
+          group: '농업·산림·환경 핵심 기관 & 농협',
+          name: '한국농어촌공사',
+          url: 'https://www.ekr.or.kr/',
+          alertType: '잡알리오 연동',
+          alertBadgeColor: 'emerald',
+          desc: '대표 농업계 공기업. 농업 기반 조성, 수자원·농지은행, 체험형 청년인턴 및 신입(5·6급)',
+          tip: '강원지역본부(원주)·경기지역본부(수원) 인턴 집중 노리기'
+        },
+        {
+          id: 'at',
+          group: '농업·산림·환경 핵심 기관 & 농협',
+          name: '한국농수산식품유통공사 (aT)',
+          url: 'https://at.hubst.co.kr/',
+          alertType: '잡알리오 연동',
+          alertBadgeColor: 'emerald',
+          desc: '농산물 유통·수급·수출 지원. 구리농수산물공사 인턴·토스 IM2·컴활 스펙 활용 최적!',
+          tip: '유통·수출 행정, 수도권/강원 지역본부 체험형 인턴 체크'
+        },
+        {
+          id: 'epis',
+          group: '농업·산림·환경 핵심 기관 & 농협',
+          name: '농림수산식품교육문화정보원 (농정원)',
+          url: 'https://www.epis.or.kr/',
+          alertType: '잡알리오 연동',
+          alertBadgeColor: 'emerald',
+          desc: '스마트팜·디지털농업·귀농귀촌·도시농업 교육·농식품 데이터 행정 공공기관',
+          tip: '컴활 1급 훈련 + 인턴 경험 + 유기농업기사 시너지 우수'
+        },
+        {
+          id: 'ekape',
+          group: '농업·산림·환경 핵심 기관 & 농협',
+          name: '축산물품질평가원',
+          url: 'https://ekape.careerlink.kr/',
+          alertType: '잡알리오 연동',
+          alertBadgeColor: 'emerald',
+          desc: '농림축산식품부 산하 준정부기관. 품질평가·유통정보 조사·기간제 및 청년인턴',
+          tip: '강원지원(원주 인근 포함) 및 서울·경기·부산 지원 채용 확인'
+        },
+        {
+          id: 'nonghyup',
+          group: '농업·산림·환경 핵심 기관 & 농협',
+          name: '농협 채용 (농·축협 포함)',
+          url: 'https://with.nonghyup.com/',
+          alertType: '구글 알리미 추천',
+          alertBadgeColor: 'blue',
+          desc: '식물보호기사 보유 시 지역 농협 일반관리직(농약판매) 필수자격 충족! 영농지도직도 핵심',
+          tip: '농약판매관리인 자격요건에 식물보호산업기사 이상이 공식 인정됨'
+        },
+
+        // Category 4: 지자체 시·군청 공식 게시판 (단기 기간제·대학생 알바)
+        {
+          id: 'wonju',
+          group: '지자체 시·군청 공식 게시판 (농업기술센터·단기 알바)',
+          name: '원주시청 채용·고시공고',
+          url: 'https://www.wonju.go.kr/',
+          alertType: 'Web Alert 추천',
+          alertBadgeColor: 'amber',
+          desc: '최우선 1순위! 원주 농업기술센터 현장조사·대학생 행정체험연수·산림병해충 예찰단 단독 공고',
+          tip: '나라일터에 안 올라오는 1~6개월 단기 공고 핵심 확인처'
+        },
+        {
+          id: 'hoengseong',
+          group: '지자체 시·군청 공식 게시판 (농업기술센터·단기 알바)',
+          name: '횡성군청 공식 홈페이지',
+          url: 'https://www.hsg.go.kr/',
+          alertType: 'Web Alert 추천',
+          alertBadgeColor: 'amber',
+          desc: '원주 왕복 1시간권! 횡성군 농업기술센터·친환경농업·산림녹지과 기간제 공고',
+          tip: '고시/공고 및 시험채용 게시판 주 2회 확인'
+        },
+        {
+          id: 'yeoju',
+          group: '지자체 시·군청 공식 게시판 (농업기술센터·단기 알바)',
+          name: '여주시청 공식 홈페이지',
+          url: 'https://www.yeoju.go.kr/',
+          alertType: 'Web Alert 추천',
+          alertBadgeColor: 'amber',
+          desc: '원주 인접(경강선/영동선). 여주 농업기술센터·쌀/종자 시험포·친환경 농정 채용',
+          tip: '채용공고 게시판에서 농업/녹지/기간제 검색'
+        },
+        {
+          id: 'jecheon',
+          group: '지자체 시·군청 공식 게시판 (농업기술센터·단기 알바)',
+          name: '제천시청 공식 홈페이지',
+          url: 'https://www.jecheon.go.kr/',
+          alertType: 'Web Alert 추천',
+          alertBadgeColor: 'amber',
+          desc: '단계동→원주역 KTX 16분(총 ~45분). 제천시 농업기술센터·한방/친환경 작물·공원녹지 기간제 공고',
+          tip: '제천·단양 농관원 공고와 묶어서 모니터링'
+        },
+        {
+          id: 'yangpyeong',
+          group: '지자체 시·군청 공식 게시판 (농업기술센터·단기 알바)',
+          name: '양평군청 공식 홈페이지',
+          url: 'https://www.yp21.go.kr/',
+          alertType: '신규 · 60분 이내',
+          alertBadgeColor: 'emerald',
+          desc: '서원주역 KTX 19분(총 ~40~55분). 양평군 친환경농업특구·농업기술센터·산림녹지 기간제 공고',
+          tip: '유기농업기사·식물보호기사 친화 친환경 사업이 많은 편'
+        },
+        {
+          id: 'danyang',
+          group: '지자체 시·군청 공식 게시판 (농업기술센터·단기 알바)',
+          name: '단양군청 공식 홈페이지',
+          url: 'https://www.danyang.go.kr/',
+          alertType: '신규 · 60분 이내',
+          alertBadgeColor: 'emerald',
+          desc: '원주역 KTX 30분(총 ~50~60분). 단양군 농업기술센터·산림병해충·국립공원 인근 공고',
+          tip: '국립농산물품질관리원 제천·단양사무소와 함께 확인'
+        },
+        {
+          id: 'hongcheon',
+          group: '지자체 시·군청 공식 게시판 (농업기술센터·단기 알바)',
+          name: '홍천군청 공식 홈페이지',
+          url: 'https://www.hongcheon.go.kr/',
+          alertType: '신규 · 60분 이내',
+          alertBadgeColor: 'emerald',
+          desc: '단계동 터미널 시외버스 46분(총 ~50~60분). 홍천군 농업기술센터·산림보호·친환경 농정 기간제',
+          tip: '터미널 직통 배차가 잦아 단계동 출발 출퇴근 접근성 우수'
+        },
+        {
+          id: 'icheon',
+          group: '지자체 시·군청 공식 게시판 (농업기술센터·단기 알바)',
+          name: '이천시청 공식 홈페이지',
+          url: 'https://www.icheon.go.kr/',
+          alertType: '신규 · 90분 이내',
+          alertBadgeColor: 'blue',
+          desc: '단계동 터미널 시외버스 53분(총 ~60~70분, 단 일 2회 배차). 이천 쌀/원예·농업기술센터 공고',
+          tip: '여주 경유 환승 시 배차 선택지가 넓어짐'
+        },
+        {
+          id: 'chungju',
+          group: '지자체 시·군청 공식 게시판 (농업기술센터·단기 알바)',
+          name: '충주시청 공식 홈페이지',
+          url: 'https://www.chungju.go.kr/',
+          alertType: '신규 · 90분 이내',
+          alertBadgeColor: 'blue',
+          desc: '단계동 터미널 버스 55~70분(총 ~65~80분). 충주시 농업기술센터 및 국립산림품종관리센터 소재지!',
+          tip: '종자기사 핵심 기관인 국립산림품종관리센터 공고도 함께 체크'
+        },
+        {
+          id: 'pyeongchang',
+          group: '지자체 시·군청 공식 게시판 (농업기술센터·단기 알바)',
+          name: '평창군청 공식 홈페이지',
+          url: 'https://www.pc.go.kr/',
+          alertType: '신규 · 90분 이내',
+          alertBadgeColor: 'blue',
+          desc: '만종역 KTX 둔내15분·평창21~30분·진부35분(총 ~45~75분). 농진청 고령지농업연구소 소재지',
+          tip: '역에서 사업장까지 군내버스 환승 시간을 함께 확인하세요'
+        },
+        {
+          id: 'gangneung',
+          group: '지자체 시·군청 공식 게시판 (농업기술센터·단기 알바)',
+          name: '강릉시청 공식 홈페이지',
+          url: 'https://www.gn.go.kr/',
+          alertType: '신규 · 90분 이내',
+          alertBadgeColor: 'blue',
+          desc: '만종역 KTX 40~54분(총 ~65~80분). 강릉시 농업기술센터·산림녹지·공원관리 기간제 공고',
+          tip: '단계동에서 만종역 버스·택시 연계 시 1시간 20분 이내 도달'
+        },
+        {
+          id: 'yeongwol',
+          group: '지자체 시·군청 공식 게시판 (농업기술센터·단기 알바)',
+          name: '영월군청 공식 홈페이지',
+          url: 'https://www.yw.go.kr/',
+          alertType: '신규 · 90분 이내',
+          alertBadgeColor: 'blue',
+          desc: '원주역 열차 54~60분 / 터미널 버스 75분(총 ~75~85분). 영월군 농업기술센터·생태복원·산림 공고',
+          tip: '제천·단양 인접 권역이라 한 번에 묶어 검색하면 효율적'
+        },
+        {
+          id: 'yeongju',
+          group: '지자체 시·군청 공식 게시판 (농업기술센터·단기 알바)',
+          name: '영주시청 공식 홈페이지',
+          url: 'https://www.yeongju.go.kr/',
+          alertType: '신규 · 90분 이내',
+          alertBadgeColor: 'blue',
+          desc: '원주역 KTX 풍기 38~43분·영주 42~51분(총 ~60~75분). 경북 북부 과수·인삼·종자 시험포 공고',
+          tip: '과수 병해충 예찰 및 풍기 특용작물 연구보조 공고 확인'
+        },
+        {
+          id: 'andong',
+          group: '지자체 시·군청 공식 게시판 (농업기술센터·단기 알바)',
+          name: '안동시청 공식 홈페이지',
+          url: 'https://www.andong.go.kr/',
+          alertType: '신규 · 90분 이내',
+          alertBadgeColor: 'blue',
+          desc: '원주역 KTX 58~68분(총 ~78~90분). 경상북도 농업기술원·안동 농업/산림 관련 채용 연계',
+          tip: 'KTX 직통 기준 90분권 끝자락으로 정시 열차 확인 필수'
+        },
+
+        // Category 5: 일반 통합 & 관공서 알바 채용관
+        {
+          id: 'work24',
+          group: '공공 일자리·관공서 알바 통합 플랫폼',
+          name: '고용24 (구 워크넷)',
+          url: 'https://www.work24.go.kr/',
+          alertType: '앱 푸시 추천',
+          alertBadgeColor: 'emerald',
+          desc: '기업형태 [공공기관/공기업/국가·지자체] + 정부지원 일자리 채용관(국립공원지킴이 등) 온라인 접수처',
+          tip: '스마트폰 앱 [맞춤채용설정]으로 농림·어업 + 포함 지역 푸시 알림 ON'
+        },
+        {
+          id: 'albacheonguk',
+          group: '공공 일자리·관공서 알바 통합 플랫폼',
+          name: '알바천국 관공서 알바 채용관',
+          url: 'https://www.alba.co.kr/',
+          alertType: '단기 알바 체크',
+          alertBadgeColor: 'amber',
+          desc: '시청·주민센터·도서관·우체국·선관위 등 방학 대학생 행정체험연수 및 관공서 단기 알바 모아보기',
+          tip: '테마별 알바 → [관공서] 필터로 원주·춘천·성남 단기 근로 체크'
+        },
+        {
+          id: 'albamon',
+          group: '공공 일자리·관공서 알바 통합 플랫폼',
+          name: '알바몬 관공서 알바 채용관',
+          url: 'https://www.albamon.com/',
+          alertType: '단기 알바 체크',
+          alertBadgeColor: 'amber',
+          desc: '공공기관·지자체 단기 사무보조, 현장조사 보조, 행사 지원 공고를 지역별로 빠르게 탐색',
+          tip: '희망 지역에 원주·춘천·성남 설정 후 키워드 [관공서]·[행정] 검색'
+        },
+        // 정식 포함 추가: 춘천(강원특별자치도농업기술원 연계) · 성남
+        {
+          id: 'chuncheon',
+          group: '지자체 시·군청 공식 게시판 (농업기술센터·단기 알바)',
+          name: '춘천시청 공식 홈페이지',
+          url: 'https://www.chuncheon.go.kr/cityhall/',
+          alertType: '정식 포함',
+          alertBadgeColor: 'emerald',
+          desc: '단계동 터미널 시외버스 평균 87분(정식 포함!). 춘천시 농업기술센터·녹지·산림보호 기간제 및 단기 공고',
+          tip: '강원특별자치도청 채용정보(농업기술원 포함)와 함께 묶어 확인하세요'
+        },
+        {
+          id: 'gw_ares',
+          group: '지자체 시·군청 공식 게시판 (농업기술센터·단기 알바)',
+          name: '강원도청 채용정보 (농업기술원 포함)',
+          url: 'https://state.gwd.go.kr/portal/bulletin/recruitment',
+          alertType: '정식 포함 · 핵심',
+          alertBadgeColor: 'emerald',
+          desc: '춘천 신북읍 소재 강원특별자치도농업기술원 원예연구·기술보급·시험포장 기간제 공고가 올라오는 공식 게시판',
+          tip: '종자기사·식물보호기사·유기농업기사 직결 연구보조 공고가 수시 게시됨'
+        },
+        {
+          id: 'seongnam',
+          group: '지자체 시·군청 공식 게시판 (농업기술센터·단기 알바)',
+          name: '성남시청 채용공고 (성남시일자리센터)',
+          url: 'https://job.seongnam.go.kr/contents/content.do?cIdx=2',
+          alertType: '정식 포함',
+          alertBadgeColor: 'emerald',
+          desc: '단계동 터미널 시외버스 85~90분(정식 포함!). 성남시청·3개 구청 녹지·도시농업·농업기술센터 기간제 공고',
+          tip: '고시공고·채용정보 게시판에서 농업·녹지·공원·수목·방제 키워드 검색'
+        }
+      ];
+
+      // Public transit travel times from Dangye-dong, Wonju-si (door-to-station/terminal access included)
+      // Sorted from fastest minMinutes so multi-region postings display their best transit option first.
+      const TRANSIT_REGIONS_90MIN = [
+        { name: '원주', aliases: ['원주'], band: 'under60', icon: '⚡', minMinutes: 10, totalMinText: '편도 10~45분', hub: '단계동 생활권', route: '시내버스·도보 관내 이동', note: '종합버스터미널·혁신도시 직통' },
+        { name: '횡성', aliases: ['횡성'], band: 'under60', icon: '⚡', minMinutes: 25, totalMinText: '편도 25~55분', hub: '시내/만종역', route: '시내버스 2·2-1번(40~55분) / KTX 8분', note: '역 접근·대기 감안 시 35~55분' },
+        { name: '제천', aliases: ['제천'], band: 'under60', icon: '⚡', minMinutes: 35, totalMinText: '편도 35~50분', hub: '원주역(중앙선)', route: 'KTX 16분 / 무궁화 약 25분', note: '단계동→원주역 이동 15~20분 포함' },
+        { name: '여주', aliases: ['여주'], band: 'under60', icon: '⚡', minMinutes: 40, totalMinText: '편도 40~50분', hub: '원주종합터미널', route: '시외버스 직통 33분', note: '단계동 터미널 도보 접근 최적' },
+        { name: '양평', aliases: ['양평'], band: 'under60', icon: '⚡', minMinutes: 40, totalMinText: '편도 40~55분', hub: '서원주역', route: 'KTX-이음 19분', note: '단계동→서원주역 이동 20~30분 포함' },
+        { name: '단양', aliases: ['단양'], band: 'under60', icon: '⚡', minMinutes: 50, totalMinText: '편도 50~60분', hub: '원주역(중앙선)', route: 'KTX-이음 30~40분', note: '단계동→원주역 이동 15~20분 포함' },
+        { name: '홍천', aliases: ['홍천'], band: 'under60', icon: '⚡', minMinutes: 50, totalMinText: '편도 50~60분', hub: '원주종합터미널', route: '시외버스 평균 46분', note: '하루 31회 배차로 접근성 우수' },
+        { name: '평창', aliases: ['평창', '둔내', '진부'], band: 'to90', icon: '🚇', minMinutes: 45, totalMinText: '편도 45~75분', hub: '만종역(강릉선)', route: 'KTX 둔내15분·평창21~30분·진부35분', note: '역→면/연구소 버스 환승 감안' },
+        { name: '이천', aliases: ['이천'], band: 'to90', icon: '🚇', minMinutes: 60, totalMinText: '편도 60~70분', hub: '원주종합터미널', route: '시외버스 직통 53분', note: '직통 일 2회(배차 적음, 여주 환승 가능)' },
+        { name: '영주', aliases: ['영주', '풍기'], band: 'to90', icon: '🚄', minMinutes: 60, totalMinText: '편도 60~75분', hub: '원주역(중앙선)', route: 'KTX 풍기 38~43분·영주 42~51분', note: '단계동→원주역 접근 15~20분 포함' },
+        { name: '서울', aliases: ['서울', '청량리', '상봉', '동서울'], band: 'to90', icon: '🚄', minMinutes: 60, totalMinText: '편도 60~85분', hub: '만종·서원주역', route: 'KTX 상봉 41분·청량리 45~59분·서울역 66분', note: '강남·동서울 버스는 87~95분+(정체 주의)' },
+        { name: '충주', aliases: ['충주'], band: 'to90', icon: '🚇', minMinutes: 65, totalMinText: '편도 65~80분', hub: '원주종합터미널', route: '시외버스 55분(무정차)~70분(완행)', note: '국립산림품종관리센터 소재' },
+        { name: '강릉', aliases: ['강릉'], band: 'to90', icon: '🚄', minMinutes: 65, totalMinText: '편도 65~80분', hub: '만종역(강릉선)', route: 'KTX-이음 40~54분', note: '단계동→만종역 이동 15~25분 포함' },
+        { name: '영월', aliases: ['영월'], band: 'to90', icon: '🚇', minMinutes: 75, totalMinText: '편도 75~85분', hub: '원주역/터미널', route: '열차 54~60분 / 버스 75분', note: '태백선 무궁화·ITX 및 직통버스' },
+        { name: '용인', aliases: ['용인'], band: 'to90', icon: '🚇', minMinutes: 80, totalMinText: '편도 80~90분', hub: '원주종합터미널', route: '시외버스 약 75분', note: '터미널 도보 접근 포함, 하루 8회' },
+        { name: '안동', aliases: ['안동'], band: 'to90', icon: '🚄', minMinutes: 78, totalMinText: '편도 78~90분', hub: '원주역(중앙선)', route: 'KTX-이음 58~68분', note: '정시 기준 90분 이내 끝자락' },
+        { name: '안성', aliases: ['안성'], band: 'border90', icon: '⚠️', minMinutes: 83, totalMinText: '편도 83~95분', hub: '원주종합터미널', route: '시외버스 83~92분', note: '경계선(정체 시 90분 초과 · 일 3회)' },
+        { name: '춘천', aliases: ['춘천'], band: 'to90', icon: '🚇', minMinutes: 85, totalMinText: '편도 87~95분', hub: '원주종합터미널', route: '시외버스 평균 87분', note: '정식 포함 (강원도농업기술원·춘천시청 · 교통 상황에 따라 90분 안팎)' },
+        { name: '성남', aliases: ['성남', '분당', '판교'], band: 'to90', icon: '🚇', minMinutes: 85, totalMinText: '편도 85~95분', hub: '원주종합터미널', route: '시외버스 85~90분(평균 89분)', note: '정식 포함 (성남시청·농업기술센터 · 정체 시 변동 가능)' }
+      ];
+
+      // Expanded job domain proposals tailored to the user's exact 3 certs + extra specs
+      const EXPANDED_DOMAINS = [
+        {
+          id: 'domain_plant',
+          title: '식물보호기사 기반 확장 직무',
+          subtitle: '단순 농업 외 산림·공원·검역·농약판매관리인까지 공략',
+          accent: 'emerald',
+          jobs: '수목·가로수·도시공원 병해충 예찰/방제, 산림병해충 예찰방제단, 식물검역 보조, 골프장·체육시설 잔디 관리, 농협 농약판매관리인(식물보호산업기사 이상 필수자격 충족!)',
+          orgs: '농림축산검역본부(부산 포함), 산림항공본부(원주), 지자체 녹지과·공원관리사업소, 시설관리공단, 지역 농·축협',
+          keywords: ['식물보호', '병해충', '방제', '수목', '녹지', '조경', '공원관리', '검역', '잔디', '산림보호', '농약판매']
+        },
+        {
+          id: 'domain_seed',
+          title: '종자기사 기반 확장 직무',
+          subtitle: '품종 심사·보급종 검사·시험포·스마트팜 운영 보조',
+          accent: 'teal',
+          jobs: '품종보호 심사·재배시험 보조, 보급종 검사·종자정선, 채종포·시험포장·유전자원 관리, 육묘장·스마트팜 운영 지원',
+          orgs: '국립종자원(원주 강원지원·충북지원), 농촌진흥청(수원·평창), 국립산림품종관리센터, 각 시·군 농업기술센터',
+          keywords: ['종자', '품종', '육묘', '시험포', '포장관리', '유전자원', '재배시험', '스마트팜', '원예']
+        },
+        {
+          id: 'domain_organic',
+          title: '유기농업기사 기반 확장 직무',
+          subtitle: '친환경 인증·토양분석·도시/치유농업·생태환경 모니터링',
+          accent: 'lime',
+          jobs: '친환경농산물 인증·토양검정·잔류농약 분석 보조, 도시농업·치유농업·귀농귀촌 교육 운영, 생태복원·환경 조사원',
+          orgs: '국립농산물품질관리원(원주·제천·수원), 한국농어촌공사, 국립공원공단(치악산), 각 시·군 농업기술센터',
+          keywords: ['유기농', '친환경', '토양', '농산물품질', '치유농업', '도시농업', '잔류농약', '생태복원', '농촌지도', '직불']
+        },
+        {
+          id: 'domain_combo',
+          title: '숨은 강점 융합 추천 (인턴·어학·OA·한능검)',
+          subtitle: '구리농수산물공사 일경험 + 컴활1급 + 토스IM2 + 한능검1급 + 2종보통',
+          accent: 'amber',
+          jobs: '농수산물 도매시장 유통·경영사무, aT 수출지원·행정인턴, 농정원 디지털/데이터 사업지원, 농업경영체·직불제 현장조사원(운전 필수), 방학 대학생 행정체험연수',
+          orgs: '구리·수원·부산 농수산물도매시장/공사, aT, 농정원, 축산물품질평가원, 치악산국립공원사무소, 원주시청',
+          keywords: ['농수산', '유통관리', '도매시장', '경영사무', '수출지원', '현장조사', '청년인턴', '행정체험', '국립공원지킴이']
+        }
+      ];
+
+      // Realistic demonstration/simulation postings reflecting actual user target orgs & late-2026/early-2027 hiring cycle
+      // Every card explicitly displays an "예시 공고" badge for complete honesty.
+      const SAMPLE_JOBS = [
+        {
+          id: 'SIM_001',
+          source: '국립종자원 (원주 강원지원 포함)',
+          sourceId: 'seed',
+          org: '국립종자원 강원지원',
+          title: '[예시] 2027년 보급종 검사 및 종자정선 업무 기간제근로자 채용',
+          region: '강원 원주',
+          type: '기간제/임기제',
+          category: '종자·연구',
+          deadline: '2027-01-08',
+          posted: '2026-12-20',
+          salary: '월 약 228만원 (세전/주5일)',
+          url: 'https://www.seed.go.kr/seed/index.do',
+          isExpanded: false,
+          summary: '강원 원주 혁신도시 소재 지원에서 보급종 종자검사·발아시험·포장관리 보조 업무. 종자기사·식물보호기사 자격 보유자 서류 가산점, 컴활 능력 우대.',
+          requirements: ['종자기사 / 종자산업기사 우대', '식물보호기사 우대', '엑셀·문서작성(컴활 1급 훈련 활용)', '원주 인근 출퇴근 가능자']
+        },
+        {
+          id: 'SIM_002',
+          source: '나라일터',
+          sourceId: 'gojobs',
+          org: '원주시 농업기술센터',
+          title: '[예시] 2027년 과수 병해충 예찰·방제단 기간제근로자 모집',
+          region: '강원 원주',
+          type: '기간제/임기제',
+          category: '식물보호·산림',
+          deadline: '2027-01-05',
+          posted: '2026-12-19',
+          salary: '일급 약 86,000원 (4대보험)',
+          url: 'https://www.gojobs.go.kr/',
+          isExpanded: true,
+          summary: '원주 관내 사과·배 과수화상병 및 돌발해충 현장 예찰, 시료 채취 및 방제 안내. 식물보호기사 소지자 우대, 현장 이동용 운전면허 2종 보통 필수.',
+          requirements: ['식물보호기사 우대', '운전면허 2종 보통 필수', '현장조사·스마트폰 앱 입력 가능자']
+        },
+        {
+          id: 'SIM_003',
+          source: '국립농산물품질관리원 (원주·제천)',
+          sourceId: 'naqs',
+          org: '국립농산물품질관리원 원주사무소',
+          title: '[예시] 농업경영체등록조사원(공무직) 및 친환경 인증 조사 보조 채용',
+          region: '강원 원주',
+          type: '공무직(무기)',
+          category: '유기농·품질',
+          deadline: '2027-01-12',
+          posted: '2026-12-18',
+          salary: '월 약 235만원 + 출장비 별도',
+          url: 'https://www.naqs.go.kr/',
+          isExpanded: false,
+          summary: '농업경영체 정보 등록·변경 현장조사, 공익직불제 이행점검, 친환경농산물 사후관리. 유기농업기사·종자기사·식물보호기사 모두 직무 관련 자격 우대.',
+          requirements: ['유기농업기사 / 종자기사 / 식물보호기사 우대', '운전면허 2종 보통 우대', '농업 관련 전공 졸업(예정) 우대']
+        },
+        {
+          id: 'SIM_004',
+          source: '잡알리오 (ALIO)',
+          sourceId: 'jobalio',
+          org: '한국농수산식품유통공사(aT)',
+          title: '[예시] 2027년 상반기 체험형 청년인턴 (수출·유통지원/수도권·강원)',
+          region: '강원 춘천 · 경기 수원 · 서울',
+          type: '인턴/일경험',
+          category: '유통·경영융합',
+          deadline: '2027-01-15',
+          posted: '2026-12-19',
+          salary: '월 약 215만원 (6개월 근무)',
+          url: 'https://at.hubst.co.kr/',
+          isExpanded: true,
+          summary: '농식품 유통 통계 정리, 수출기업 바이어 지원, 온라인 마케팅 보조. 구리농수산물공사 일경험, 토스 IM2, 컴활 1급 훈련 이력이 직무 적합도에서 높은 평가를 받습니다.',
+          requirements: ['농수산 유통관리 인턴 경험 연계', '토스 IM2 어학 활용', '컴활·데이터 정리 역량 우대', '졸업예정자 지원 가능']
+        },
+        {
+          id: 'SIM_005',
+          source: '클린아이 잡플러스',
+          sourceId: 'cleaneye',
+          org: '구리농수산물공사',
+          title: '[예시] 2027년 일반직(농산물 유통·안전품질관리) 신입 채용 사전 예고',
+          region: '경기 구리',
+          type: '정규직/신입',
+          category: '유통·경영융합',
+          deadline: '2027-01-22',
+          posted: '2026-12-17',
+          salary: '공사 보수규정 준용 (연봉 3,800만 수준)',
+          url: 'https://job.cleaneye.go.kr/',
+          isExpanded: true,
+          summary: '도매시장 반입 농산물 잔류농약·친환경 품질 관리 및 경영·사무. 보유하신 구리농수산물공사 인턴형 일경험이 강력한 자소서·면접 무기!',
+          requirements: ['유기농업기사 / 식물보호기사 우대', '농수산물 도매시장 일경험 연계', '컴활·OA 활용 우수자']
+        },
+        {
+          id: 'SIM_006',
+          source: '농협 채용 (농·축협 포함)',
+          sourceId: 'nonghyup',
+          org: '강원·경기 지역 농·축협',
+          title: '[예시] 2027년 상반기 신규직원 일반관리직(농약판매·영농지도) 예고',
+          region: '강원 원주 · 횡성 · 경기 여주 · 이천',
+          type: '정규직/신입',
+          category: '식물보호·산림',
+          deadline: '2027-02-05',
+          posted: '2026-12-16',
+          salary: '농·축협별 급여 규정 적용',
+          url: 'https://with.nonghyup.com/',
+          isExpanded: true,
+          summary: '일반관리직(농약판매)은 식물보호산업기사 이상 자격이 핵심 응시요건입니다! 영농지도직 또한 농과계 졸업(예정)자 대상으로 대규모 선발 진행.',
+          requirements: ['식물보호기사 (농약판매관리인 요건 충족)', '농과계 졸업예정자(영농지도)', '거주지/부모님 주소지 요건 확인 필요']
+        },
+        {
+          id: 'SIM_007',
+          source: '횡성군청 공식 홈페이지',
+          sourceId: 'hoengseong',
+          org: '횡성군 농업기술센터',
+          title: '[예시] 토양검정실 분석 보조 및 치유농업 프로그램 운영 기간제',
+          region: '강원 횡성',
+          type: '기간제/임기제',
+          category: '유기농·품질',
+          deadline: '2027-01-03',
+          posted: '2026-12-19',
+          salary: '월 약 224만원 (주5일)',
+          url: 'https://www.hsg.go.kr/',
+          isExpanded: true,
+          summary: '원주에서 차로 20~30분 거리! 농경지 토양 시료 분석 보조 및 도시농업·치유농업 교육 운영. 유기농업기사 소지자 우대.',
+          requirements: ['유기농업기사 우대', '토양·친환경 관심자', '운전면허 2종 보통 우대']
+        },
+        {
+          id: 'SIM_008',
+          source: '여주시청 공식 홈페이지',
+          sourceId: 'yeoju',
+          org: '여주시청 산림공원과',
+          title: '[예시] 산림병해충 예찰방제단 및 도시공원 녹지 수목관리원 모집',
+          region: '경기 여주',
+          type: '기간제/임기제',
+          category: '식물보호·산림',
+          deadline: '2027-01-09',
+          posted: '2026-12-18',
+          salary: '일급 약 89,000원',
+          url: 'https://www.yeoju.go.kr/',
+          isExpanded: true,
+          summary: '여주 관내 가로수·공원 수목 병해충 조사, 소나무재선충병 예찰 및 녹지 정비. 식물보호기사 소지 시 서류평가 가산점 부여.',
+          requirements: ['식물보호기사 / 산림보호 관련 자격 우대', '운전면허 2종 보통 우대']
+        },
+        {
+          id: 'SIM_009',
+          source: '국립공원공단 (원주 본사·치악산)',
+          sourceId: 'knps',
+          org: '치악산국립공원사무소',
+          title: '[예시] 국립공원 생태복원·자원조사 모니터링 청년인턴 모집',
+          region: '강원 원주',
+          type: '인턴/일경험',
+          category: '유기농·품질',
+          deadline: '2027-01-14',
+          posted: '2026-12-20',
+          salary: '월 약 218만원',
+          url: 'https://www.knps.or.kr/',
+          isExpanded: true,
+          summary: '치악산 자생식물·생태복원 모니터링, 외래식물 제거 계획 지원, 데이터 정리. 식물보호·유기농업기사 및 VMS 봉사활동 실적 우대.',
+          requirements: ['식물보호기사 / 유기농업기사 우대', 'VMS 봉사활동 실적 우대', '한능검 1급 공공기관 스펙 활용']
+        },
+        {
+          id: 'SIM_010',
+          source: '농촌진흥청 (채용 원서접수)',
+          sourceId: 'rda',
+          org: '농촌진흥청 국립농업과학원',
+          title: '[예시] 유전자원 보존 및 시험포장 재배시험 연구보조(공무직/기간제)',
+          region: '경기 수원',
+          type: '기간제/임기제',
+          category: '종자·연구',
+          deadline: '2027-01-18',
+          posted: '2026-12-15',
+          salary: '월 약 230만원',
+          url: 'https://apply.rda.go.kr/',
+          isExpanded: false,
+          summary: '주요 작물 유전자원 파종·생육조사·종자 채종 및 포장관리 보조. 종자기사·유기농업기사·식물보호기사 3종 모두 실무 직결!',
+          requirements: ['종자기사 우대', '식물보호기사·유기농업기사 우대', '농과계 전공 졸업(예정)자']
+        },
+        {
+          id: 'SIM_011',
+          source: '잡알리오 (ALIO)',
+          sourceId: 'jobalio',
+          org: '농림수산식품교육문화정보원(농정원)',
+          title: '[예시] 디지털농업·스마트팜 데이터 지원 체험형 청년인턴',
+          region: '경기 성남 · 서울',
+          type: '인턴/일경험',
+          category: '유통·경영융합',
+          deadline: '2027-01-20',
+          posted: '2026-12-17',
+          salary: '월 약 220만원',
+          url: 'https://www.epis.or.kr/',
+          isExpanded: true,
+          summary: '귀농귀촌·도시농업 교육 운영 지원 및 스마트팜 빅데이터 행정 보조. 컴활 1급 훈련·한능검 1급·구리농수산물공사 인턴 경험과 찰떡 매칭!',
+          requirements: ['스마트팜·도시농업 관심', '컴활·OA 우수자', '한능검 1급 및 토스 IM2 우대']
+        },
+        {
+          id: 'SIM_012',
+          source: '농림축산검역본부',
+          sourceId: 'qia',
+          org: '농림축산검역본부 영남지역본부',
+          title: '[예시] 항만·공항 식물검역 보조 및 외래병해충 예찰 인력 모집',
+          region: '부산',
+          type: '기간제/임기제',
+          category: '식물보호·산림',
+          deadline: '2027-01-11',
+          posted: '2026-12-14',
+          salary: '월 약 232만원',
+          url: 'https://www.qia.go.kr/',
+          isExpanded: false,
+          summary: '부산항 반입 농산물·목재류 식물검역 현장 보조 및 병해충 분류 지원. 식물보호기사·종자기사·토스 IM2 활용도 최상!',
+          requirements: ['식물보호기사 / 종자기사 우대', '영어 회화(토스 IM2) 업무 활용 가능']
+        },
+        {
+          id: 'SIM_013',
+          source: '클린아이 잡플러스',
+          sourceId: 'cleaneye',
+          org: '양산시 시설관리공단',
+          title: '[예시] 공원·체육시설 잔디 및 수목녹지 관리 기간제근로자',
+          region: '경남 양산',
+          type: '기간제/임기제',
+          category: '식물보호·산림',
+          deadline: '2027-01-07',
+          posted: '2026-12-18',
+          salary: '월 약 226만원',
+          url: 'https://job.cleaneye.go.kr/',
+          isExpanded: true,
+          summary: '양산 관내 공공 체육공원 잔디 생육·병해충 방제 및 조경 수목 관리. 식물보호기사 자격 우대.',
+          requirements: ['식물보호기사 / 조경·녹지 유관자격 우대', '운전면허 2종 보통 우대']
+        },
+        {
+          id: 'SIM_014',
+          source: '지방자치단체 인터넷원서접수센터',
+          sourceId: 'local_gosi',
+          org: '강원·경기·부산 지자체',
+          title: '[예시] 2027년도 지방직 9급 일반농업·녹지직 / 농촌지도사 일정 예고',
+          region: '강원 · 경기 · 서울 · 부산',
+          type: '공무원',
+          category: '농업·농정',
+          deadline: '2027-03-25',
+          posted: '2026-12-10',
+          salary: '공무원 보수규정 (9급/지도사)',
+          url: 'https://local.gosi.go.kr/',
+          isExpanded: false,
+          summary: '종자기사·식물보호기사·유기농업기사 보유 시 기술계열 필기시험 가산점(최대 5%) 적용! 한능검 1급 보유로 국가직·연구사 준비도 유리.',
+          requirements: ['종자기사·식물보호기사·유기농업기사 가산점', '한국사능력검정시험 1급 보유']
+        },
+        {
+          id: 'SIM_015',
+          source: '알바천국 관공서 알바 채용관',
+          sourceId: 'albacheonguk',
+          org: '원주시청 / 제천시청 등 지자체',
+          title: '[예시] 2027 겨울방학 대학생 행정체험연수 (시청·농업기술센터·도서관)',
+          region: '강원 원주 · 충북 제천',
+          type: '관공서 알바',
+          category: '유통·경영융합',
+          deadline: '2026-12-28',
+          posted: '2026-12-20',
+          salary: '2027 최저시급 기준 + 주휴수당',
+          url: 'https://www.alba.co.kr/',
+          isExpanded: true,
+          summary: '막학기·졸업예정 기간에 가볍게 공공행정 경험을 쌓기 좋은 방학 관공서 알바! 원주시청 공식 고시공고와 교차 확인 필수.',
+          requirements: ['대학 재학생/휴학생/졸업예정 확인', 'OA(한글·엑셀) 업무 보조']
+        },
+        {
+          id: 'SIM_016',
+          source: '잡알리오 (ALIO)',
+          sourceId: 'jobalio',
+          org: '한국농어촌공사 강원지역본부',
+          title: '[예시] 2027년 상반기 체험형 청년인턴 (농지은행·농업기반 행정)',
+          region: '강원 원주 · 춘천',
+          type: '인턴/일경험',
+          category: '농업·농정',
+          deadline: '2027-01-16',
+          posted: '2026-12-19',
+          salary: '월 약 216만원',
+          url: 'https://www.ekr.or.kr/',
+          isExpanded: false,
+          summary: '한국농어촌공사 공채 대비 가산점(수료 시)을 노릴 수 있는 대표 청년인턴! 보유 기사 자격증 3종 + 한능검 1급 + 토스 IM2 조합 강력 추천.',
+          requirements: ['종자·식물보호·유기농업기사 우대', '한능검 1급·토스 IM2 가점 항목 점검']
+        },
+        {
+          id: 'SIM_017',
+          source: '충주시청 공식 홈페이지',
+          sourceId: 'chungju',
+          org: '국립산림품종관리센터 (충주)',
+          title: '[예시] 2027년 산림신품종 재배심사 및 종자특성조사 기간제 채용',
+          region: '충북 충주',
+          type: '기간제/임기제',
+          category: '종자·연구',
+          deadline: '2027-01-13',
+          posted: '2026-12-20',
+          salary: '월 약 231만원',
+          url: 'https://www.chungju.go.kr/',
+          isExpanded: false,
+          summary: '단계동 버스터미널에서 직통 버스로 55~70분! 산림·수목 신품종 특성조사 및 종자 관리 보조 업무. 종자기사·식물보호기사 보유자에게 최적화된 신규 90분권 알짜 공고입니다.',
+          requirements: ['종자기사 우대', '식물보호기사 우대', '운전면허 2종 보통 우대']
+        },
+        {
+          id: 'SIM_018',
+          source: '양평군청 공식 홈페이지',
+          sourceId: 'yangpyeong',
+          org: '양평군 친환경농업과 · 농업기술센터',
+          title: '[예시] 친환경 인증 농가 현장점검 및 토양·잔류농약 분석 보조',
+          region: '경기 양평',
+          type: '기간제/임기제',
+          category: '유기농·품질',
+          deadline: '2027-01-10',
+          posted: '2026-12-19',
+          salary: '월 약 229만원',
+          url: 'https://www.yp21.go.kr/',
+          isExpanded: true,
+          summary: '서원주역 KTX 19분(총 편도 40~55분 초근접권)! 전국 대표 친환경농업특구인 양평에서 유기농업기사 자격증을 직접 활용하는 직무입니다.',
+          requirements: ['유기농업기사 우대', '토양·친환경 현장조사 가능자', '운전면허 2종 보통 우대']
+        },
+        {
+          id: 'SIM_019',
+          source: '평창군청 공식 홈페이지',
+          sourceId: 'pyeongchang',
+          org: '농촌진흥청 고령지농업연구소 (평창)',
+          title: '[예시] 고령지 감자·채소 유전자원 포장관리 및 병해충 조사 보조',
+          region: '강원 평창',
+          type: '기간제/임기제',
+          category: '종자·연구',
+          deadline: '2027-01-23',
+          posted: '2026-12-19',
+          salary: '월 약 226만원',
+          url: 'https://www.pc.go.kr/',
+          isExpanded: false,
+          summary: '만종역 KTX 평창·진부·둔내 15~35분! 고령지 원예·씨감자 시험포장 및 병해충 조사 업무로 종자기사·식물보호기사·유기농업기사 3종 모두 우대.',
+          requirements: ['종자기사·식물보호기사·유기농업기사 우대', '시험포장 생육조사']
+        },
+        {
+          id: 'SIM_020',
+          source: '영주시청 공식 홈페이지',
+          sourceId: 'yeongju',
+          org: '영주시 농업기술센터 (풍기)',
+          title: '[예시] 과수화상병 예찰·방제 및 인삼·특용작물 종자 시험포 보조',
+          region: '경북 영주',
+          type: '기간제/임기제',
+          category: '식물보호·산림',
+          deadline: '2027-01-17',
+          posted: '2026-12-18',
+          salary: '일급 약 88,000원',
+          url: 'https://www.yeongju.go.kr/',
+          isExpanded: true,
+          summary: '원주역 중앙선 KTX로 풍기 38~43분, 영주 42~51분(편도 60~75분)! 단계동에서 기차 한 번으로 바로 연결되는 신규 90분권 사과·인삼 주산지 공고입니다.',
+          requirements: ['식물보호기사 / 종자기사 우대', '운전면허 2종 보통 우대']
+        },
+        {
+          id: 'SIM_021',
+          source: '강릉시청 공식 홈페이지',
+          sourceId: 'gangneung',
+          org: '강릉시청 산림녹지과',
+          title: '[예시] 소나무재선충병 예찰방제 및 도시공원 수목 보호 기간제',
+          region: '강원 강릉',
+          type: '기간제/임기제',
+          category: '식물보호·산림',
+          deadline: '2027-01-12',
+          posted: '2026-12-17',
+          salary: '월 약 230만원',
+          url: 'https://www.gn.go.kr/',
+          isExpanded: true,
+          summary: '만종역 KTX 강릉선 40~54분(편도 65~80분)! 산림·도시공원 병해충 방제 및 수목 생육관리 직무로 식물보호기사 소지 시 유리합니다.',
+          requirements: ['식물보호기사 / 산림보호 자격 우대', '운전면허 2종 보통 우대']
+        },
+        {
+          id: 'SIM_022',
+          source: '강원도청 채용정보 (농업기술원 포함)',
+          sourceId: 'gw_ares',
+          org: '강원특별자치도농업기술원 (춘천)',
+          title: '[예시] 원예연구과 과수·채소 시험연구 및 병해충 조사 기간제 채용',
+          region: '강원 춘천',
+          type: '기간제/임기제',
+          category: '종자·연구',
+          deadline: '2027-01-19',
+          posted: '2026-12-20',
+          salary: '월 약 231만원',
+          url: 'https://state.gwd.go.kr/portal/bulletin/recruitment',
+          isExpanded: false,
+          summary: '정식 포함 지역(단계동 터미널 시외버스 평균 87분)! 춘천 신북읍 농업기술원 시험포장 생육·종자·병해충 조사 보조로 종자기사·식물보호기사·유기농업기사 모두 직결됩니다.',
+          requirements: ['종자기사·식물보호기사·유기농업기사 우대', '농과계 전공 졸업(예정)자']
+        },
+        {
+          id: 'SIM_023',
+          source: '성남시청 채용공고 (성남시일자리센터)',
+          sourceId: 'seongnam',
+          org: '성남시청 녹지과 · 농업기술센터',
+          title: '[예시] 도시공원 수목 병해충 예찰 및 친환경 텃밭·도시농업 보조',
+          region: '경기 성남',
+          type: '기간제/임기제',
+          category: '식물보호·산림',
+          deadline: '2027-01-15',
+          posted: '2026-12-20',
+          salary: '월 약 234만원',
+          url: 'https://job.seongnam.go.kr/contents/content.do?cIdx=2',
+          isExpanded: true,
+          summary: '정식 포함 지역(단계동 터미널 시외버스 85~90분)! 성남시 도시공원 수목·잔디 병해충 예찰과 시민 옥상텃밭·도시농업 교육 운영 보조 업무입니다.',
+          requirements: ['식물보호기사 / 유기농업기사 우대', '운전면허 2종 보통 우대', 'OA 문서작성']
+        }
+      ];
+
+      // Pool of extra simulated updates triggered when user clicks "업데이트 스캔"
+      const SIMULATED_NEW_UPDATES = [
+        {
+          id: 'NEW_101',
+          source: '산림청 산림항공본부 (원주)',
+          sourceId: 'forest_air',
+          org: '산림항공본부 (원주 본부)',
+          title: '[신규 감지] 산림병해충 항공방제 지원 및 산림보호 행정 기간제',
+          region: '강원 원주',
+          type: '기간제/임기제',
+          category: '식물보호·산림',
+          deadline: '2027-01-19',
+          posted: '2026-12-20',
+          salary: '월 약 233만원',
+          url: 'https://fao.forest.go.kr/kfsweb/cop/bbs/selectBoardList.do?bbsId=BBSMSTR_1034&mn=UFAO_03_01_04&ctgryLrcls=CTGRY126',
+          isExpanded: true,
+          summary: '방금 스캔된 원주 본부 신규 공고(예시)! 소나무재선충병 등 산림병해충 예찰·방제 행정 지원. 식물보호기사 및 컴활 우대.',
+          requirements: ['식물보호기사 우대', '컴활 문서작성 우수자', '원주 출퇴근 최적']
+        },
+        {
+          id: 'NEW_102',
+          source: '제천시청 공식 홈페이지',
+          sourceId: 'jecheon',
+          org: '제천시 농업기술센터',
+          title: '[신규 감지] 2027년 친환경·한방작물 육묘장 관리 및 현장조사 보조',
+          region: '충북 제천',
+          type: '기간제/임기제',
+          category: '종자·연구',
+          deadline: '2027-01-17',
+          posted: '2026-12-20',
+          salary: '일급 약 88,000원',
+          url: 'https://www.jecheon.go.kr/',
+          isExpanded: true,
+          summary: '원주에서 중앙선/차량 30~40분권! 육묘장 온실 생육관리 및 농가 현장조사 지원. 종자기사·유기농업기사 보유자 우대.',
+          requirements: ['종자기사·유기농업기사 우대', '운전면허 2종 보통 우대']
+        },
+        {
+          id: 'NEW_103',
+          source: '축산물품질평가원',
+          sourceId: 'ekape',
+          org: '축산물품질평가원 강원지원',
+          title: '[신규 감지] 2027년 유통정보조사 및 스마트축산 행정 보조 기간제',
+          region: '강원 원주 · 횡성',
+          type: '기간제/임기제',
+          category: '유통·경영융합',
+          deadline: '2027-01-21',
+          posted: '2026-12-20',
+          salary: '월 약 227만원',
+          url: 'https://ekape.careerlink.kr/',
+          isExpanded: true,
+          summary: '유통가격 조사 및 데이터 취합 보조. 구리농수산물공사 인턴 경험 + 컴활 1급 훈련 이력이 딱 맞는 직무입니다.',
+          requirements: ['농수산 유통관리 인턴 경험', '엑셀·컴활 데이터 정리', '운전면허 2종 보통']
+        }
+      ];
+
+      // Default checklist items for native platform alerts
+      const NATIVE_ALERT_TASKS = [
+        { id: 'na_work24', label: '고용24 앱 설치 → [마이페이지] → [맞춤채용설정] (기업형태: 공공·공기업·지자체 / 직종: 농림·어업 / 키워드: 종자·식물보호·유기농·병해충·수목 / 지역: 원주·횡성·홍천·평창·강릉·영월·춘천·제천·단양·충주·여주·양평·이천·용인·성남·안성·영주·안동·서울 등)' },
+        { id: 'na_work24_push', label: '스마트폰 설정에서 고용24 앱 [알림 허용] 켜기' },
+        { id: 'na_gojobs', label: '나라일터(gojobs.go.kr) 로그인 → [맞춤채용정보] 이메일 수신 설정 (강원·충북·경북북부·경기·서울·부산·경남 + 농림어업)' },
+        { id: 'na_google', label: '위 구글 알리미 문장 등록 후 빈도를 [수시로]로 변경 + Gmail 앱 알림 ON' },
+        { id: 'na_webalert', label: 'Web Alert(무료 앱)에 원주시청·횡성군청·여주시청·제천시청·춘천시청·강원도농업기술원·성남시일자리센터 등 채용게시판 주소 등록' }
+      ];
+
+      // Default document checklist reflecting all practical tips from the user's previous chat
+      const ESSENTIAL_DOCS = [
+        { id: 'doc_app', title: '응시원서·동의서(자필 서명 완료본)', tip: '가구원 서명 필요 공고는 등본상 전원 서명 누락 주의! 프린트 후 브이플랫 앱으로 PDF 스캔' },
+        { id: 'doc_reg', title: '주민등록등본 PDF (정부24 저장)', tip: '공고문 확인: [세대원 전체·뒷자리 포함] 또는 [본인만 표기] 옵션 반드시 체크 후 [PDF로 저장]' },
+        { id: 'doc_certs', title: '기사 자격증 사본 3종 (큐넷 확인서)', tip: '종자기사 · 식물보호기사 · 유기농업기사 (가산점 및 농협 농약판매관리인 필수 증빙)' },
+        { id: 'doc_extra', title: '한능검 1급 · 토스 IM2 · 운전면허 2종 사본', tip: '공기업 서류 가점 및 현장조사 직무(경영체·병해충 예찰) 우대 증빙' },
+        { id: 'doc_exp', title: '일경험 확인서 · 졸업예정증명서 · 컴활 수료증', tip: '구리농수산물공사 인턴형 일경험, 대학교 막학기(졸업예정) 확인서, 컴활 1급 훈련 내역' },
+        { id: 'doc_vms', title: 'VMS 봉사활동 실적 인증서 (28시간 40분)', tip: '반드시 첫 장 인증서뿐만 아니라 뒷장 [봉사자 실적 내역 정보] 페이지까지 모두 합쳐서 제출!' },
+        { id: 'doc_blind', title: '블라인드 채용 위반 사항 최종 점검', tip: '자기소개서에 학교명, 출신지역, 가족관계, 나이, 사진 등 편견 개입 요소 제거' },
+        { id: 'doc_gook', title: '국민취업지원제도(국취제) 수당 안내 확인', tip: '합격 후 근무 시작 시 구직촉진수당 지급이 중단될 수 있으므로 고용센터 담당자와 사전 확인' }
+      ];
+
+      /* =====================================================================
+         2. PERSISTENT STATE MANAGEMENT (localStorage with safe try/catch)
+         ===================================================================== */
+      const STORAGE_KEY = 'greenjob_radar_state_v2';
+      const LEGACY_STORAGE_KEY = 'greenjob_radar_state_v1';
+
+      const DEFAULT_STATE = {
+        theme: null, // null -> auto system preference
+        soundEnabled: true,
+        activeTab: 'feed',
+        activeCodeTab: 'py',
+        profile: {
+          origin: '강원 원주시 단계동',
+          maxTransitMinutes: 90,
+          certs: [
+            { name: '종자기사', active: true, core: true },
+            { name: '식물보호기사', active: true, core: true },
+            { name: '유기농업기사', active: true, core: true },
+            { name: '한국사능력검정시험 1급', active: true, core: false },
+            { name: '운전면허 2종 보통', active: true, core: false },
+            { name: '토스 IM2', active: true, core: false },
+            { name: '컴활1급 실기 훈련', active: true, core: false },
+            { name: '구리농수산물공사 인턴', active: true, core: false }
+          ],
+          // 1순위: 단계동 대중교통 편도 ~60분 이내 초근접권
+          regionsP1: ['원주', '횡성', '제천', '여주', '양평', '단양', '홍천'],
+          // 2순위: 단계동 대중교통 편도 60~90분 통근권 (춘천·성남 정식 포함, 안성은 경계선)
+          regionsT90: ['평창', '이천', '영주', '풍기', '서울', '청량리', '상봉', '충주', '강릉', '영월', '용인', '안동', '안성', '춘천', '성남'],
+          // 3순위: 기존 희망권 (대중교통 90분 초과 · 이주/자취 기준)
+          regionsP2: ['강원', '구리', '남양주', '수원', '하남'],
+          // 4순위: 부울경 희망권
+          regionsP3: ['부산', '양산'],
+          // Active job/expanded keywords initially enable all suggested ones
+          activeKeywords: [
+            '농업', '농정', '농촌', '작물', '원예', '스마트팜', '도시농업', '치유농업', '직불',
+            '종자', '품종', '육묘', '시험포', '포장관리', '유전자원', '재배시험',
+            '식물보호', '병해충', '방제', '수목', '녹지', '조경', '공원관리', '검역', '잔디', '산림보호', '농약판매',
+            '유기농', '친환경', '토양', '농산물품질', '잔류농약', '생태복원', '농촌지도',
+            '농수산', '유통관리', '도매시장', '경영사무', '수출지원', '현장조사', '청년인턴', '행정체험', '국립공원지킴이'
+          ],
+          excludeKeywords: ['경비', '미화', '청소', '운전원', '조리', '간호', '보육']
+        },
+        customJobs: [],
+        discoveredNewIds: [],
+        savedJobIds: ['SIM_001', 'SIM_003'],
+        appliedJobIds: [],
+        checkedSitesToday: {},
+        nativeAlertChecks: {},
+        docChecks: {},
+        alertLogs: [
+          {
+            id: 'LOG_INIT_1',
+            time: '2026-12-20 10:30',
+            badge: '🔥[최우선-원주권]',
+            title: '[예시] 2027년 보급종 검사 및 종자정선 업무 기간제근로자 채용',
+            org: '국립종자원 강원지원',
+            source: '국립종자원',
+            url: 'https://www.seed.go.kr/seed/index.do',
+            read: false
+          },
+          {
+            id: 'LOG_INIT_2',
+            time: '2026-12-20 09:00',
+            badge: '⭐[자격증매칭]',
+            title: '[예시] 2027 겨울방학 대학생 행정체험연수 (시청·농업기술센터)',
+            org: '원주시청 / 제천시청 등',
+            source: '알바천국',
+            url: 'https://www.alba.co.kr/',
+            read: true
+          }
+        ],
+        lastScanText: '마지막 예시 스캔: 오늘 12:30',
+        filters: {
+          search: '',
+          sourceId: 'all',
+          regionTier: 'all',
+          jobType: 'all',
+          sort: 'score',
+          includeExpanded: true,
+          savedOnly: false
+        }
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            const merged = Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_STATE)), parsed, {
+              profile: Object.assign({}, DEFAULT_STATE.profile, parsed.profile || {}),
+              filters: Object.assign({}, DEFAULT_STATE.filters, parsed.filters || {})
+            });
+            // Ensure Chuncheon & Seongnam remain permanently included in saved v2 profiles
+            const t90Set = new Set(merged.profile.regionsT90 || []);
+            ['춘천', '성남'].forEach(r => t90Set.add(r));
+            merged.profile.regionsT90 = Array.from(t90Set);
+            return merged;
+          }
+          // Preserve existing user selections when upgrading from v1 to Dangye-dong 90-min public transit v2
+          const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
+          if (legacyRaw) {
+            const old = JSON.parse(legacyRaw);
+            const next = JSON.parse(JSON.stringify(DEFAULT_STATE));
+            if (old.theme !== undefined) next.theme = old.theme;
+            if (typeof old.soundEnabled === 'boolean') next.soundEnabled = old.soundEnabled;
+            if (old.activeTab) next.activeTab = old.activeTab;
+            if (old.activeCodeTab) next.activeCodeTab = old.activeCodeTab;
+            if (old.profile) {
+              if (Array.isArray(old.profile.certs)) next.profile.certs = old.profile.certs;
+              if (Array.isArray(old.profile.activeKeywords)) next.profile.activeKeywords = old.profile.activeKeywords;
+              if (Array.isArray(old.profile.excludeKeywords)) next.profile.excludeKeywords = old.profile.excludeKeywords;
+            }
+            if (Array.isArray(old.customJobs)) next.customJobs = old.customJobs;
+            if (Array.isArray(old.discoveredNewIds)) next.discoveredNewIds = old.discoveredNewIds;
+            if (Array.isArray(old.savedJobIds)) next.savedJobIds = old.savedJobIds;
+            if (Array.isArray(old.appliedJobIds)) next.appliedJobIds = old.appliedJobIds;
+            if (old.checkedSitesToday) next.checkedSitesToday = old.checkedSitesToday;
+            if (old.nativeAlertChecks) next.nativeAlertChecks = old.nativeAlertChecks;
+            if (old.docChecks) next.docChecks = old.docChecks;
+            if (Array.isArray(old.alertLogs)) next.alertLogs = old.alertLogs;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+            return next;
+          }
+          return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        } catch (err) {
+          console.warn('State load failed, using default:', err);
+          return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          console.warn('State save failed:', err);
+        }
+      }
+
+      let state = loadState();
+      let synthReady = false;
+      let currentModalJobId = null;
+
+      /* =====================================================================
+         3. UTILITY FUNCTIONS: THEME, AUDIO, CLIPBOARD, TOAST, MATCH SCORING
+         ===================================================================== */
+
+      function applyTheme() {
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const useDark = state.theme === 'dark' || (state.theme === null && prefersDark);
+        document.documentElement.classList.toggle('dark', useDark);
+        document.getElementById('icon-moon').classList.toggle('hidden', useDark);
+        document.getElementById('icon-sun').classList.toggle('hidden', !useDark);
+      }
+
+      function updateSoundIcons() {
+        document.getElementById('icon-sound-on').classList.toggle('hidden', !state.soundEnabled);
+        document.getElementById('icon-sound-off').classList.toggle('hidden', state.soundEnabled);
+      }
+
+      // Play gentle notification chime using Tone.js (no external audio URLs)
+      function playChime() {
+        if (!state.soundEnabled || typeof Tone === 'undefined') return;
+        try {
+          if (!synthReady && Tone.start) {
+            Tone.start().catch(() => {});
+            synthReady = true;
+          }
+          const synth = new Tone.Synth({
+            oscillator: { type: 'sine' },
+            envelope: { attack: 0.01, decay: 0.18, sustain: 0.05, release: 0.4 }
+          }).toDestination();
+          synth.volume.value = -14;
+          const now = Tone.now();
+          synth.triggerAttackRelease('E5', '16n', now);
+          synth.triggerAttackRelease('G5', '16n', now + 0.1);
+          synth.triggerAttackRelease('B5', '8n', now + 0.2);
+          setTimeout(() => {
+            try { synth.dispose(); } catch (e) {}
+          }, 900);
+        } catch (err) {
+          console.warn('Tone.js chime skipped:', err);
+        }
+      }
+
+      // Safe iframe-friendly clipboard copy using document.execCommand('copy')
+      function copyTextSafe(text, successMsg) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.left = '-9999px';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          ta.setSelectionRange(0, 99999);
+          const ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          if (ok) {
+            showToast(successMsg || '클립보드에 복사했습니다!', 'success');
+          } else {
+            showToast('복사에 실패했습니다. 직접 드래그해 복사해 주세요.', 'warning');
+          }
+        } catch (err) {
+          console.warn('Clipboard copy failed:', err);
+          showToast('복사 권한 오류가 발생했습니다.', 'warning');
+        }
+      }
+
+      // Sleek non-blocking toast notification (never alert/confirm)
+      function showToast(message, variant = 'success') {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+        const colors = {
+          success: 'bg-emerald-600 text-white border-emerald-500',
+          info: 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 border-slate-700 dark:border-slate-300',
+          warning: 'bg-amber-600 text-white border-amber-500'
+        };
+        const el = document.createElement('div');
+        el.className = `pointer-events-auto rounded-2xl border px-4 py-3 text-xs sm:text-sm font-semibold shadow-xl flex items-center gap-2.5 animate-slide-up ${colors[variant] || colors.info}`;
+        el.innerHTML = `<span class="flex-1">${escapeHtml(message)}</span>`;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(-6px)';
+          el.style.transition = 'all 0.25s ease';
+          setTimeout(() => el.remove(), 260);
+        }, 3200);
+      }
+
+      // Safely escape text before inserting into HTML templates
+      function escapeHtml(value) {
+        return String(value === null || value === undefined ? '' : value)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // Combine custom user entries, discovered simulated updates, and default sample jobs
+      function getAllJobs() {
+        const discovered = SIMULATED_NEW_UPDATES.filter(j => state.discoveredNewIds.includes(j.id));
+        return [...state.customJobs, ...discovered, ...SAMPLE_JOBS];
+      }
+
+      // Compute D-Day label relative to current date (2026-12-20)
+      function getDdayInfo(deadlineStr) {
+        try {
+          const today = new Date();
+          today.setHours(0, 0, 0, 0);
+          const target = new Date(`${deadlineStr}T00:00:00`);
+          if (Number.isNaN(target.getTime())) return { label: '상시/참조', days: 999, urgent: false };
+          const diffDays = Math.ceil((target - today) / (1000 * 60 * 60 * 24));
+          if (diffDays < 0) return { label: '마감', days: diffDays, urgent: false };
+          if (diffDays === 0) return { label: 'D-Day', days: 0, urgent: true };
+          return { label: `D-${diffDays}`, days: diffDays, urgent: diffDays <= 7 };
+        } catch (err) {
+          return { label: '상세참조', days: 999, urgent: false };
+        }
+      }
+
+      // Estimate monthly salary, work difficulty (1~5), and practical work traits for any posting
+      function estimateJobProfile(job) {
+        const text = `${job.title || ''} ${job.org || ''} ${job.summary || ''} ${job.category || ''} ${job.type || ''}`.toLowerCase();
+
+        // 1. Estimated pay (prefer explicit salary text, otherwise infer by employment type & domain)
+        let payText = job.salary || '';
+        let payNote = '공고 기재/예시 기준';
+        let payScore = 225; // Approximate monthly KRW (10k unit) for sorting
+        if (!payText) {
+          if (job.type === '정규직/신입') {
+            payText = '월 약 290~350만 (연봉 3,500~4,200만 추정)';
+            payScore = 320;
+          } else if (job.type === '공무원') {
+            payText = '월 약 240~290만 (9급·지도사 초봉 추정)';
+            payScore = 265;
+          } else if (job.type === '공무직(무기)') {
+            payText = '월 약 230~260만 (세전·수당 별도 추정)';
+            payScore = 245;
+          } else if (job.type === '인턴/일경험') {
+            payText = '월 약 215~225만 (세전 추정)';
+            payScore = 220;
+          } else if (job.type === '관공서 알바') {
+            payText = '시급 최저임금 기준 (주휴 포함 월 180~215만 추정)';
+            payScore = 195;
+          } else {
+            payText = '월 약 220~240만 (세전·일급 환산 추정)';
+            payScore = 230;
+          }
+          payNote = '직무·고용형태 기반 추정치';
+        } else {
+          const annualMatch = payText.match(/(\d),?(\d{3})\s*만/);
+          const monthlyMatch = payText.match(/(\d{3})\s*만/);
+          const dailyMatch = payText.match(/(\d{2}),?(\d{3})\s*원/);
+          if (annualMatch) {
+            payScore = Math.round(Number(annualMatch[1] + annualMatch[2]) / 12);
+          } else if (monthlyMatch) {
+            payScore = Number(monthlyMatch[1]);
+          } else if (dailyMatch) {
+            payScore = Math.round((Number(dailyMatch[1] + dailyMatch[2]) * 22) / 10000);
+          } else if (job.type === '공무원') {
+            payScore = 265;
+          } else if (job.type === '정규직/신입') {
+            payScore = 310;
+          } else if (job.type === '관공서 알바') {
+            payScore = 195;
+          }
+        }
+
+        // 2. Work difficulty (1: 쉬움 ~ 5: 높음) & concise badges/traits
+        let level = 2;
+        let levelLabel = '보통 (초급 무난)';
+        let traits = ['주 5일 기본', '규정·매뉴얼 기반'];
+
+        if (text.includes('행정체험') || job.type === '관공서 알바') {
+          level = 1;
+          levelLabel = '매우 낮음';
+          traits = ['실내 사무 위주', '초보자 진입 최적', '스펙·경험용'];
+        } else if (text.includes('병해충') || text.includes('재선충') || text.includes('방제') || text.includes('예찰')) {
+          level = 3;
+          levelLabel = '보통~약간 높음';
+          traits = ['야외 현장 비중↑', '계절·날씨 영향', '자차·운전 우대'];
+        } else if (text.includes('검역') || text.includes('공항') || text.includes('항만')) {
+          level = 3;
+          levelLabel = '보통~약간 높음';
+          traits = ['교대·주말 가능성', '규정 준수 중요', '외국어 활용'];
+        } else if (text.includes('보급종') || text.includes('시험포') || text.includes('유전자원') || text.includes('육묘') || text.includes('산림신품종')) {
+          level = 2;
+          levelLabel = '보통';
+          traits = ['실내+포장 혼합', '정밀·반복 조사', '자격증 직결'];
+        } else if (text.includes('경영체') || text.includes('친환경') || text.includes('토양') || text.includes('잔류농약')) {
+          level = 2;
+          levelLabel = '보통';
+          traits = ['현장+행정 균형', '출장비 별도 가능', '민원 응대 일부'];
+        } else if (text.includes('인턴') || text.includes('스마트팜') || text.includes('유통정보')) {
+          level = 2;
+          levelLabel = '낮음~보통';
+          traits = ['실내·OA 비중↑', '공채 가점 유리', '체력 부담 적음'];
+        } else if (text.includes('농협') || text.includes('일반관리직') || job.type === '정규직/신입') {
+          level = 4;
+          levelLabel = '높음 (경쟁·책임↑)';
+          traits = ['필기·면접 경쟁', '안정성 최상', '장기 커리어'];
+        } else if (job.type === '공무원') {
+          level = 5;
+          levelLabel = '매우 높음 (시험 필수)';
+          traits = ['필기시험 필수', '가산점 5% 활용', '최고 고용안정'];
+        }
+
+        // 3. Long-term Career Value Assessment (S / A / B / C)
+        let careerGrade = 'B';
+        let careerScore = 70;
+        let careerTitle = '실무 경험·진입용';
+        let careerReason = '공공기관·지자체 업무 흐름을 익히며 이력서 공백을 줄이기 좋은 자리입니다.';
+        let careerNext = '근무 중 농업계 공기업·지자체 공채(필기/NCS) 준비 병행 추천';
+
+        if (job.type === '정규직/신입' || job.type === '공무원') {
+          careerGrade = 'S';
+          careerScore = 98;
+          careerTitle = '장기 정착 핵심 커리어';
+          careerReason = '보유 기사 3종과 안정적 고용 형태가 결합된 최종 목표급 트랙입니다.';
+          careerNext = '입사 후 직무 전문성·승진 또는 농업계 상위직(연구·지도) 도약 가능';
+        } else if (job.type === '공무직(무기)' && (text.includes('농산물품질') || text.includes('경영체') || text.includes('친환경') || text.includes('종자') || text.includes('검역'))) {
+          careerGrade = 'S';
+          careerScore = 92;
+          careerTitle = '고안정 전문 실무 커리어';
+          careerReason = '무기계약직 안정성과 종자·식물보호·유기농업기사 직무 연계도가 모두 높습니다.';
+          careerNext = '실무 경력 축적 후 상위 농업계 기관 경력직·공채 가점 자산으로 활용';
+        } else if (job.type === '인턴/일경험' || text.includes('농수산식품유통공사') || text.includes('농어촌공사') || text.includes('농정원') || text.includes('국립공원')) {
+          careerGrade = 'A';
+          careerScore = 88;
+          careerTitle = '공기업 공채 직결 스펙';
+          careerReason = '공공기관 체험형 인턴은 수료 가점과 자소서·면접 실무 사례 확보에 매우 유리합니다.';
+          careerNext = '인턴 기간 중 NCS·전공 필기 집중 → 해당 기관 정규직 전환/공채 노리기';
+        } else if (text.includes('보급종') || text.includes('품종') || text.includes('유전자원') || text.includes('고령지') || text.includes('농업기술원') || text.includes('잔류농약') || text.includes('토양검정') || text.includes('검역')) {
+          careerGrade = 'A';
+          careerScore = 84;
+          careerTitle = '자격증 전문경력 축적형';
+          careerReason = '종자·식물보호·유기농업기사 실무 경력을 정식으로 쌓아 연구직·공기업 경채로 이어지기 좋습니다.';
+          careerNext = '경력증명서 직무명(검사·조사·분석) 확보 후 농진청·종자원·농관원 공채 도전';
+        } else if (text.includes('병해충') || text.includes('재선충') || text.includes('수목') || text.includes('공원') || text.includes('산림')) {
+          careerGrade = 'B';
+          careerScore = 74;
+          careerTitle = '현장 적응력·확장형';
+          careerReason = '식물보호기사 기반 산림·녹지·방제 현장 경험을 쌓아 농협 농약판매관리인·나무의사 계열로 확장 가능합니다.';
+          careerNext = '현장 경력 + 수목·방제 실무를 바탕으로 지자체 녹지직·시설공단·농협 지원';
+        } else if (job.type === '관공서 알바' || text.includes('행정체험')) {
+          careerGrade = 'C';
+          careerScore = 58;
+          careerTitle = '단기 체험·용돈벌이형';
+          careerReason = '단기 공공행정 경험에는 좋으나 장기 전문 커리어로 이어지지는 않습니다.';
+          careerNext = '방학·졸업 직전 가볍게 경험만 챙기고 메인 지원은 A·S등급 공고에 집중';
+        }
+
+        const careerColor = careerGrade === 'S'
+          ? 'bg-violet-100 text-violet-800 border-violet-300 dark:bg-violet-950/60 dark:text-violet-300 dark:border-violet-800'
+          : careerGrade === 'A'
+          ? 'bg-sky-100 text-sky-800 border-sky-300 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800'
+          : careerGrade === 'B'
+          ? 'bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800'
+          : 'bg-slate-100 text-slate-600 border-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700';
+
+        const stars = '★'.repeat(level) + '☆'.repeat(5 - level);
+        const levelColor = level >= 4
+          ? 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-900'
+          : level === 3
+          ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900'
+          : 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900';
+
+        return {
+          payText, payNote, payScore,
+          level, levelLabel, stars, levelColor, traits,
+          careerGrade, careerScore, careerTitle, careerReason, careerNext, careerColor
+        };
+      }
+
+      // Check whether a qualification/requirement item is already held by the user (red) or needs to be acquired (blue)
+      function isRequirementOwned(reqText) {
+        const t = String(reqText || '').toLowerCase();
+        const activeCerts = (state.profile.certs || []).filter(c => c.active).map(c => c.name.toLowerCase());
+
+        if (t.includes('종자기사') || t.includes('종자산업기사')) return activeCerts.some(c => c.includes('종자'));
+        if (t.includes('식물보호기사') || t.includes('식물보호산업기사')) return activeCerts.some(c => c.includes('식물보호'));
+        if (t.includes('유기농업기사') || t.includes('유기농업산업기사')) return activeCerts.some(c => c.includes('유기농'));
+        if (t.includes('한능검') || t.includes('한국사')) return activeCerts.some(c => c.includes('한능검') || c.includes('한국사'));
+        if (t.includes('운전') || t.includes('2종')) return activeCerts.some(c => c.includes('운전') || c.includes('2종'));
+        if (t.includes('토스') || t.includes('im2') || t.includes('영어')) return activeCerts.some(c => c.includes('토스') || c.includes('영어'));
+        if (t.includes('컴활') || t.includes('엑셀') || t.includes('oa') || t.includes('문서작성')) return activeCerts.some(c => c.includes('컴활'));
+        if (t.includes('농수산') || t.includes('구리')) return activeCerts.some(c => c.includes('구리농수산물'));
+        if (t.includes('vms') || t.includes('봉사')) return true;
+        if (t.includes('졸업예정') || t.includes('막학기') || t.includes('농과계')) return true;
+        if (t.includes('원주') || t.includes('출퇴근') || t.includes('거주지')) return true;
+        return false;
+      }
+
+      // Build concise owned (red) vs needed (blue) requirement tags for any job
+      function getRequirementChecks(job) {
+        const raw = (Array.isArray(job.requirements) && job.requirements.length > 0)
+          ? job.requirements.slice(0, 5)
+          : ['자격증·전공 상세확인'];
+        const checks = raw.map(item => {
+          const owned = isRequirementOwned(item);
+          return { text: item, owned };
+        });
+
+        // Suggest 1~2 realistic "blue (need to acquire/prepare)" items if the job benefits from extra prep
+        const text = `${job.title || ''} ${job.summary || ''} ${job.type || ''}`.toLowerCase();
+        const hasMissing = checks.some(c => !c.owned);
+        if (!hasMissing) {
+          if (job.type === '공무원') {
+            checks.push({ text: '전공·행정 필기시험 합격', owned: false });
+          } else if (job.type === '정규직/신입' || text.includes('농협')) {
+            checks.push({ text: 'NCS·인적성 필기 준비', owned: false });
+          } else if (text.includes('컴활') || text.includes('oa') || text.includes('데이터')) {
+            checks.push({ text: '컴활 1급 최종 자격증 취득', owned: false });
+          } else {
+            checks.push({ text: '블라인드 자소서·면접 준비', owned: false });
+          }
+        }
+        return checks;
+      }
+
+      // Evaluate a job posting against user's certs, expanded keywords, exclusions, and Dangye-dong 90-min transit regions
+      function evaluateJob(job) {
+        const fullText = `${job.title || ''} ${job.summary || ''} ${(job.requirements || []).join(' ')} ${job.org || ''} ${job.category || ''}`.toLowerCase();
+        const regionOrg = `${job.region || ''} ${job.title || ''} ${job.org || ''}`;
+
+        // 1. Exclude keywords filter
+        const excluded = (state.profile.excludeKeywords || []).some(ex => ex && fullText.includes(ex.toLowerCase()));
+
+        // 2. Match active certs & keywords
+        const activeCerts = (state.profile.certs || []).filter(c => c.active).map(c => c.name);
+        const matchedCerts = activeCerts.filter(c => {
+          const lc = c.toLowerCase();
+          if (lc.includes('종자')) return fullText.includes('종자') || fullText.includes('품종');
+          if (lc.includes('식물보호')) return fullText.includes('식물보호') || fullText.includes('병해충') || fullText.includes('방제') || fullText.includes('수목') || fullText.includes('검역');
+          if (lc.includes('유기농')) return fullText.includes('유기농') || fullText.includes('친환경') || fullText.includes('토양');
+          if (lc.includes('한능검') || lc.includes('한국사')) return fullText.includes('한능검') || fullText.includes('한국사');
+          if (lc.includes('운전')) return fullText.includes('운전') || fullText.includes('면허') || fullText.includes('현장조사');
+          if (lc.includes('토스')) return fullText.includes('토스') || fullText.includes('영어') || fullText.includes('어학') || fullText.includes('수출');
+          if (lc.includes('컴활')) return fullText.includes('컴활') || fullText.includes('엑셀') || fullText.includes('oa') || fullText.includes('데이터');
+          if (lc.includes('구리농수산물')) return fullText.includes('농수산') || fullText.includes('도매시장') || fullText.includes('유통') || fullText.includes('구리');
+          return fullText.includes(lc);
+        });
+
+        const matchedKeywords = (state.profile.activeKeywords || []).filter(kw => kw && fullText.includes(kw.toLowerCase()));
+
+        // 3. Find best (fastest) Dangye-dong public transit info if region is within 90-min list (includes Chuncheon & Seongnam)
+        let transitInfo = null;
+        for (const t of TRANSIT_REGIONS_90MIN) {
+          if (t.aliases.some(a => regionOrg.includes(a))) {
+            transitInfo = t;
+            break;
+          }
+        }
+
+        // 4. Region tier classification
+        const isP1 = (state.profile.regionsP1 || []).some(r => regionOrg.includes(r));
+        const isT90 = !isP1 && (state.profile.regionsT90 || []).some(r => regionOrg.includes(r));
+        const isP2 = !isP1 && !isT90 && (state.profile.regionsP2 || []).some(r => regionOrg.includes(r));
+        const isP3 = !isP1 && !isT90 && !isP2 && (state.profile.regionsP3 || []).some(r => regionOrg.includes(r));
+
+        let regionTier = 'national';
+        let regionLabel = '🌐 전국·기타';
+        if (isP1) {
+          regionTier = 'p1';
+          regionLabel = '⚡ 60분 이내';
+        } else if (isT90) {
+          regionTier = 't90';
+          regionLabel = '🚇 60~90분';
+        } else if (isP2) {
+          regionTier = 'p2';
+          regionLabel = '📍 기존 희망권';
+        } else if (isP3) {
+          regionTier = 'p3';
+          regionLabel = '🌊 부산·양산';
+        }
+
+        const within90 = regionTier === 'p1' || regionTier === 't90';
+
+        // 5. Compute match score (0~99)
+        let score = 45;
+        if (isP1) score += 22;
+        else if (isT90) score += 16;
+        else if (isP2) score += 10;
+        else if (isP3) score += 8;
+
+        score += Math.min(24, matchedCerts.length * 8);
+        score += Math.min(12, matchedKeywords.length * 3);
+        if (job.type === '정규직/신입' || job.type === '공무직(무기)' || job.type === '인턴/일경험') score += 3;
+        score = Math.max(30, Math.min(99, score));
+
+        // 6. Build human-readable match reasons
+        const reasons = [];
+        if (matchedCerts.length > 0) {
+          reasons.push(`보유 스펙 매칭: ${matchedCerts.slice(0, 4).join(', ')}`);
+        }
+        if (transitInfo) {
+          reasons.push(`단계동 대중교통 ${transitInfo.name} ${transitInfo.totalMinText} (${transitInfo.hub})`);
+        } else if (isP2 || isP3) {
+          reasons.push(`기존 희망 근무 권역 포함 (${job.region})`);
+        }
+        if (matchedKeywords.length > 0) {
+          reasons.push(`연관 키워드: ${Array.from(new Set(matchedKeywords)).slice(0, 4).join(', ')}`);
+        }
+        if (reasons.length === 0) {
+          reasons.push('공공·농업 관련 기본 직무 매칭');
+        }
+
+        return {
+          excluded,
+          score,
+          regionTier,
+          regionLabel,
+          within90,
+          transitInfo,
+          matchedCerts,
+          matchedKeywords,
+          reasons
+        };
+      }
+
+      /* =====================================================================
+         4. NAVIGATION & TAB SWITCHING
+         ===================================================================== */
+      function setActiveTab(tabName) {
+        state.activeTab = tabName;
+        saveState();
+
+        ['feed', 'sites', 'profile', 'alerts', 'tracker'].forEach(t => {
+          const el = document.getElementById(`view-${t}`);
+          if (el) el.classList.toggle('hidden', t !== tabName);
+        });
+
+        // Desktop nav styling
+        document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+          const active = btn.dataset.tab === tabName;
+          btn.className = active
+            ? 'nav-tab-btn relative px-3.5 py-1.5 rounded-lg text-sm font-bold bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400 shadow-sm transition-all'
+            : 'nav-tab-btn relative px-3.5 py-1.5 rounded-lg text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all';
+        });
+
+        // Mobile bottom nav styling
+        document.querySelectorAll('.mob-tab-btn').forEach(btn => {
+          const active = btn.dataset.tab === tabName;
+          btn.className = active
+            ? 'mob-tab-btn relative flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400'
+            : 'mob-tab-btn relative flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-slate-500 dark:text-slate-400';
+        });
+
+        // Re-render responsive charts or dynamic tabs when opened
+        if (tabName === 'feed') renderCharts();
+        if (tabName === 'alerts') renderAlertsTab();
+        if (tabName === 'tracker') renderTrackerTab();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      /* =====================================================================
+         5. RENDER: FEED TAB + CHARTS
+         ===================================================================== */
+      function populateSourceDropdown() {
+        const sel = document.getElementById('feed-source-filter');
+        const current = state.filters.sourceId;
+        sel.innerHTML = `<option value="all">전체 사이트 (${SITE_DIRECTORY.length}곳)</option>` +
+          SITE_DIRECTORY.map(s => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join('');
+        sel.value = current || 'all';
+      }
+
+      function renderFilterChips() {
+        const regionOptions = [
+          { id: 'all', label: '전체 포함권역' },
+          { id: 'within90', label: '🚇 90분 이내 전체' },
+          { id: 'p1', label: '⚡ 60분 이내 초근접' },
+          { id: 't90', label: '🚄 60~90분 통근권' },
+          { id: 'p2', label: '📍 구리·남양주·수원·하남 등' },
+          { id: 'p3', label: '🌊 부산·양산' }
+        ];
+        document.getElementById('region-filter-chips').innerHTML = regionOptions.map(opt => {
+          const active = state.filters.regionTier === opt.id;
+          return `<button data-region="${opt.id}" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold transition-all border ${
+            active
+              ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+              : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-emerald-400'
+          }">${opt.label}</button>`;
+        }).join('');
+
+        const typeOptions = ['all', '정규직/신입', '공무직(무기)', '기간제/임기제', '인턴/일경험', '공무원', '관공서 알바'];
+        document.getElementById('type-filter-chips').innerHTML = typeOptions.map(t => {
+          const active = state.filters.jobType === t;
+          return `<button data-type="${t}" class="shrink-0 px-3 py-1 rounded-full text-xs font-semibold transition-all border ${
+            active
+              ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 border-slate-900 dark:border-slate-100'
+              : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-slate-400'
+          }">${t === 'all' ? '전체 유형' : t}</button>`;
+        }).join('');
+      }
+
+      function getEvaluatedFilteredJobs() {
+        const all = getAllJobs().map(job => ({ job, eval: evaluateJob(job) }));
+        const nonExcluded = all.filter(x => !x.eval.excluded);
+
+        const q = (state.filters.search || '').trim().toLowerCase();
+        const filtered = nonExcluded.filter(({ job, eval: ev }) => {
+          if (state.filters.sourceId !== 'all' && job.sourceId !== state.filters.sourceId) return false;
+          if (state.filters.regionTier === 'within90' && !ev.within90) return false;
+          if (state.filters.regionTier !== 'all' && state.filters.regionTier !== 'within90' && ev.regionTier !== state.filters.regionTier) return false;
+          if (state.filters.jobType !== 'all' && job.type !== state.filters.jobType) return false;
+          if (!state.filters.includeExpanded && job.isExpanded) return false;
+          if (state.filters.savedOnly && !state.savedJobIds.includes(job.id)) return false;
+          if (q) {
+            const hay = `${job.title} ${job.org} ${job.region} ${job.source} ${job.summary} ${job.category} ${ev.matchedCerts.join(' ')}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        // Sort results
+        if (state.filters.sort === 'score') {
+          filtered.sort((a, b) => b.eval.score - a.eval.score);
+        } else if (state.filters.sort === 'career') {
+          filtered.sort((a, b) => estimateJobProfile(b.job).careerScore - estimateJobProfile(a.job).careerScore || b.eval.score - a.eval.score);
+        } else if (state.filters.sort === 'salary') {
+          filtered.sort((a, b) => estimateJobProfile(b.job).payScore - estimateJobProfile(a.job).payScore);
+        } else if (state.filters.sort === 'easy') {
+          filtered.sort((a, b) => estimateJobProfile(a.job).level - estimateJobProfile(b.job).level || b.eval.score - a.eval.score);
+        } else if (state.filters.sort === 'deadline') {
+          filtered.sort((a, b) => getDdayInfo(a.job.deadline).days - getDdayInfo(b.job.deadline).days);
+        } else if (state.filters.sort === 'latest') {
+          filtered.sort((a, b) => String(b.job.posted).localeCompare(String(a.job.posted)));
+        }
+
+        return { allValid: nonExcluded, filtered };
+      }
+
+      function renderHeroAndKPIs(allValid) {
+        document.getElementById('kpi-total-sites').textContent = SITE_DIRECTORY.length;
+        document.getElementById('kpi-matched-count').textContent = allValid.length;
+        document.getElementById('kpi-p1-count').textContent = allValid.filter(x => x.eval.within90).length;
+        document.getElementById('kpi-saved-count').textContent = state.savedJobIds.length;
+        const unread = state.alertLogs.filter(l => !l.read).length;
+        document.getElementById('kpi-unread-count').textContent = unread;
+
+        // Update nav unread badges
+        ['nav-unread-dot-desktop', 'nav-unread-dot-mobile'].forEach(id => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          if (unread > 0) {
+            el.textContent = unread > 9 ? '9+' : unread;
+            el.classList.remove('hidden');
+          } else {
+            el.classList.add('hidden');
+          }
+        });
+
+        // Render active cert pills in hero
+        const activeCerts = state.profile.certs.filter(c => c.active);
+        document.getElementById('hero-cert-pills').innerHTML = activeCerts.map(c =>
+          `<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-semibold ${
+            c.core
+              ? 'bg-emerald-400/25 text-white ring-1 ring-emerald-300/40'
+              : 'bg-white/10 text-emerald-50'
+          }">${c.core ? '⭐ ' : ''}${escapeHtml(c.name)}</span>`
+        ).join('');
+      }
+
+      function renderFeed() {
+        renderFilterChips();
+        document.getElementById('feed-search').value = state.filters.search;
+        document.getElementById('feed-sort').value = state.filters.sort;
+        document.getElementById('toggle-expanded').checked = state.filters.includeExpanded;
+        document.getElementById('toggle-saved-only').checked = state.filters.savedOnly;
+        document.getElementById('last-scan-time').textContent = state.lastScanText;
+
+        const { allValid, filtered } = getEvaluatedFilteredJobs();
+        renderHeroAndKPIs(allValid);
+        document.getElementById('feed-visible-count').textContent = filtered.length;
+
+        const grid = document.getElementById('job-feed-grid');
+        const empty = document.getElementById('feed-empty-state');
+
+        if (filtered.length === 0) {
+          grid.innerHTML = '';
+          empty.classList.remove('hidden');
+        } else {
+          empty.classList.add('hidden');
+          grid.innerHTML = filtered.map(({ job, eval: ev }) => {
+            const dday = getDdayInfo(job.deadline);
+            const info = estimateJobProfile(job);
+            const isSaved = state.savedJobIds.includes(job.id);
+            const isApplied = state.appliedJobIds.includes(job.id);
+            const isCustom = String(job.id).startsWith('CUSTOM_');
+            const isNew = state.discoveredNewIds.includes(job.id);
+
+            const scoreColor = ev.score >= 85
+              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300'
+              : ev.score >= 70
+              ? 'bg-teal-100 text-teal-800 dark:bg-teal-900/60 dark:text-teal-300'
+              : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300';
+
+            const tierStyle = ev.regionTier === 'p1'
+              ? 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-900'
+              : ev.regionTier === 't90'
+              ? 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/50 dark:text-indigo-300 dark:border-indigo-900'
+              : ev.regionTier === 'p2'
+              ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900'
+              : 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/40 dark:text-sky-300 dark:border-sky-900';
+
+            return `
+              <article class="group rounded-2xl bg-white dark:bg-slate-900 border ${isNew ? 'border-amber-400 dark:border-amber-600 ring-2 ring-amber-200/60 dark:ring-amber-900/50' : 'border-slate-200 dark:border-slate-800'} p-4 sm:p-5 shadow-sm hover:shadow-md hover:border-emerald-300 dark:hover:border-emerald-700 transition-all flex flex-col justify-between gap-3.5">
+                <div class="space-y-2.5">
+                  <!-- Top Meta Row -->
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="px-2 py-0.5 rounded-md text-[10px] font-bold border ${tierStyle}">${ev.regionLabel}</span>
+                      ${isCustom
+                        ? '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-violet-100 text-violet-800 dark:bg-violet-900/50 dark:text-violet-300">직접 등록</span>'
+                        : '<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900">예시 공고</span>'}
+                      ${job.isExpanded ? '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-lime-100 text-lime-800 dark:bg-lime-900/50 dark:text-lime-300">💡 확장추천</span>' : ''}
+                      ${isNew ? '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-500 text-white">NEW</span>' : ''}
+                    </div>
+                    <span class="shrink-0 px-2 py-1 rounded-lg text-[11px] font-extrabold tabular-nums ${scoreColor}">매칭 ${ev.score}%</span>
+                  </div>
+
+                  <!-- Org & Title -->
+                  <div>
+                    <p class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
+                      <span>${escapeHtml(job.org)}</span>
+                      <span class="text-slate-300 dark:text-slate-600">•</span>
+                      <span class="text-slate-500 dark:text-slate-400 truncate">${escapeHtml(job.source)}</span>
+                    </p>
+                    <h3 data-open-detail="${job.id}" class="cursor-pointer mt-1 text-sm sm:text-[15px] font-bold leading-snug text-slate-900 dark:text-white group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors">
+                      ${escapeHtml(job.title.replace(/^\[(예시|신규 감지)\]\s*/, ''))}
+                    </h3>
+                  </div>
+
+                  <!-- Quick Info Chips -->
+                  <div class="flex flex-wrap gap-1.5 text-[11px] text-slate-600 dark:text-slate-300">
+                    <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 font-medium">${escapeHtml(job.type)}</span>
+                    <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 font-medium">📍 ${escapeHtml(job.region)}</span>
+                    ${ev.transitInfo ? `<span class="px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 font-semibold">${ev.transitInfo.icon} ${escapeHtml(ev.transitInfo.name)} ${escapeHtml(ev.transitInfo.totalMinText.replace('편도 ', ''))}</span>` : ''}
+                    <span class="px-2 py-0.5 rounded-md font-bold tabular-nums border ${
+                      dday.urgent
+                        ? 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-900'
+                        : 'bg-slate-50 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700'
+                    }">📅 ~${escapeHtml(job.deadline || '상세참조')} (${dday.label})</span>
+                  </div>
+
+                  <!-- Estimated Pay, Difficulty, Career Grade & Work Traits -->
+                  <div class="rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900/60 p-2.5 space-y-1.5 text-[11px]">
+                    <div class="flex flex-wrap items-center justify-between gap-1.5">
+                      <span class="font-bold text-emerald-700 dark:text-emerald-400">💰 ${escapeHtml(info.payText)}</span>
+                      <span class="px-1.5 py-0.5 rounded-md border font-bold ${info.levelColor}">난이도 ${info.stars}</span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="px-1.5 py-0.5 rounded-md border font-extrabold ${info.careerColor}">🚀 커리어 ${info.careerGrade} · ${escapeHtml(info.careerTitle)}</span>
+                    </div>
+                    <div class="flex flex-wrap gap-1">
+                      ${info.traits.map(t => `<span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium">#${escapeHtml(t)}</span>`).join('')}
+                    </div>
+                  </div>
+
+                  <!-- Required Qualifications & Certs (Owned: Red, Need: Blue) -->
+                  <div class="rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-800/40 p-2.5 space-y-1.5 text-[11px]">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="font-bold text-slate-700 dark:text-slate-200">📋 합격 필요 요건·자격증</span>
+                      <span class="text-[10px] font-semibold text-slate-500">
+                        <span class="text-rose-600 dark:text-rose-400">●보유</span> · <span class="text-blue-600 dark:text-blue-400">●취득/준비</span>
+                      </span>
+                    </div>
+                    <div class="flex flex-wrap gap-1">
+                      ${getRequirementChecks(job).map(req => req.owned
+                        ? `<span class="px-1.5 py-0.5 rounded-md border font-bold bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-900">✓ ${escapeHtml(req.text)}</span>`
+                        : `<span class="px-1.5 py-0.5 rounded-md border font-bold bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-900">+ ${escapeHtml(req.text)}</span>`
+                      ).join('')}
+                    </div>
+                  </div>
+
+                  <!-- Matched Reasons -->
+                  <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-2.5 text-[11px] text-slate-600 dark:text-slate-300 space-y-1">
+                    ${ev.reasons.slice(0, 2).map(r => `<p class="flex items-start gap-1.5"><span class="text-emerald-500 font-bold">✓</span><span>${escapeHtml(r)}</span></p>`).join('')}
+                  </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                  <div class="flex items-center gap-1">
+                    <button data-toggle-save="${job.id}" class="p-2 rounded-xl border transition-colors ${
+                      isSaved
+                        ? 'bg-amber-50 border-amber-300 text-amber-600 dark:bg-amber-950/50 dark:border-amber-700 dark:text-amber-300'
+                        : 'border-slate-200 dark:border-slate-700 text-slate-400 hover:text-amber-500'
+                    }" title="북마크 저장" aria-label="북마크">
+                      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="${isSaved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+                    </button>
+                    <button data-toggle-apply="${job.id}" class="px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition-colors ${
+                      isApplied
+                        ? 'bg-emerald-600 border-emerald-600 text-white'
+                        : 'border-slate-200 dark:border-slate-700 text-slate-500 hover:border-emerald-400 hover:text-emerald-600'
+                    }">${isApplied ? '✓ 지원완료' : '지원체크'}</button>
+                  </div>
+
+                  <div class="flex items-center gap-1.5">
+                    <button data-open-detail="${job.id}" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors">상세분석</button>
+                    <a href="${escapeHtml(job.url)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors">사이트 ↗</a>
+                  </div>
+                </div>
+              </article>
+            `;
+          }).join('');
+        }
+
+        renderCharts(allValid);
+      }
+
+      // Responsive D3 Horizontal Bar Charts
+      function renderCharts(cachedAllValid) {
+        if (typeof d3 === 'undefined') return;
+        const allValid = cachedAllValid || getEvaluatedFilteredJobs().allValid;
+        const isDark = document.documentElement.classList.contains('dark');
+        const textColor = isDark ? '#cbd5e1' : '#334155';
+        const trackColor = isDark ? '#1e293b' : '#f1f5f9';
+
+        // Helper to draw clean horizontal bar chart inside target element
+        const drawBarChart = (containerId, data) => {
+          try {
+            const container = document.getElementById(containerId);
+            if (!container || container.clientWidth === 0) return;
+            d3.select(container).selectAll('*').remove();
+
+            const width = container.clientWidth;
+            const height = container.clientHeight || 160;
+            const margin = { top: 8, right: 34, bottom: 8, left: 96 };
+            const innerW = Math.max(40, width - margin.left - margin.right);
+            const innerH = Math.max(40, height - margin.top - margin.bottom);
+
+            const svg = d3.select(container)
+              .append('svg')
+              .attr('width', width)
+              .attr('height', height);
+
+            const g = svg.append('g').attr('transform', `translate(${margin.left},${margin.top})`);
+
+            const maxVal = d3.max(data, d => d.value) || 1;
+            const x = d3.scaleLinear().domain([0, maxVal]).range([0, innerW]);
+            const y = d3.scaleBand().domain(data.map(d => d.label)).range([0, innerH]).padding(0.32);
+
+            // Background rounded tracks
+            g.selectAll('.track')
+              .data(data)
+              .enter()
+              .append('rect')
+              .attr('x', 0)
+              .attr('y', d => y(d.label))
+              .attr('width', innerW)
+              .attr('height', y.bandwidth())
+              .attr('rx', 6)
+              .attr('fill', trackColor);
+
+            // Value bars
+            g.selectAll('.bar')
+              .data(data)
+              .enter()
+              .append('rect')
+              .attr('x', 0)
+              .attr('y', d => y(d.label))
+              .attr('height', y.bandwidth())
+              .attr('rx', 6)
+              .attr('fill', d => d.color)
+              .attr('width', d => (d.value > 0 ? Math.max(6, x(d.value)) : 0));
+
+            // Left labels
+            g.selectAll('.lbl')
+              .data(data)
+              .enter()
+              .append('text')
+              .attr('x', -10)
+              .attr('y', d => y(d.label) + y.bandwidth() / 2 + 4)
+              .attr('text-anchor', 'end')
+              .attr('fill', textColor)
+              .attr('font-size', '11px')
+              .attr('font-weight', '600')
+              .text(d => d.label);
+
+            // Right value numbers
+            g.selectAll('.val')
+              .data(data)
+              .enter()
+              .append('text')
+              .attr('x', d => Math.max(8, x(d.value)) + 6)
+              .attr('y', d => y(d.label) + y.bandwidth() / 2 + 4)
+              .attr('fill', textColor)
+              .attr('font-size', '11px')
+              .attr('font-weight', '700')
+              .text(d => `${d.value}건`);
+          } catch (err) {
+            console.warn('D3 chart render skipped:', err);
+          }
+        };
+
+        // 1. Category counts
+        const catMap = {
+          '식물보호·산림': { color: '#059669', value: 0 },
+          '종자·연구': { color: '#0d9488', value: 0 },
+          '유기농·품질': { color: '#65a30d', value: 0 },
+          '유통·경영융합': { color: '#d97706', value: 0 },
+          '농업·농정': { color: '#0284c7', value: 0 }
+        };
+        allValid.forEach(({ job }) => {
+          const c = catMap[job.category] ? job.category : '농업·농정';
+          catMap[c].value += 1;
+        });
+        drawBarChart('chart-categories', Object.entries(catMap).map(([label, o]) => ({ label, value: o.value, color: o.color })));
+        // 2. Region priority counts (Dangye-dong public transit baseline)
+        const regCounts = [
+          { label: '⚡ 60분 이내', value: allValid.filter(x => x.eval.regionTier === 'p1').length, color: '#e11d48' },
+          { label: '🚇 60~90분', value: allValid.filter(x => x.eval.regionTier === 't90').length, color: '#4f46e5' },
+          { label: '📍 기존희망(90+)', value: allValid.filter(x => x.eval.regionTier === 'p2').length, color: '#059669' },
+          { label: '🌊 부산·양산', value: allValid.filter(x => x.eval.regionTier === 'p3').length, color: '#0284c7' },
+          { label: '전국·기타', value: allValid.filter(x => x.eval.regionTier === 'national').length, color: '#64748b' }
+        ];
+        drawBarChart('chart-regions', regCounts);
+      }
+
+      /* =====================================================================
+         6. RENDER: SITES DIRECTORY TAB
+         ===================================================================== */
+      function renderSitesTab() {
+        const grouped = {};
+        SITE_DIRECTORY.forEach(s => {
+          if (!grouped[s.group]) grouped[s.group] = [];
+          grouped[s.group].push(s);
+        });
+
+        const checkedCount = SITE_DIRECTORY.filter(s => !!state.checkedSitesToday[s.id]).length;
+        document.getElementById('sites-checked-count').textContent = checkedCount;
+        document.getElementById('sites-total-count').textContent = SITE_DIRECTORY.length;
+
+        const badgeStyles = {
+          emerald: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300',
+          blue: 'bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-300',
+          amber: 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300',
+          slate: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+        };
+
+        document.getElementById('sites-container').innerHTML = Object.entries(grouped).map(([groupName, sites]) => `
+          <div class="space-y-3">
+            <h3 class="text-sm sm:text-base font-extrabold text-slate-800 dark:text-slate-100 flex items-center gap-2 px-1">
+              <span class="w-1.5 h-5 rounded-full bg-emerald-500"></span>
+              <span>${escapeHtml(groupName)}</span>
+              <span class="text-xs font-semibold text-slate-400">(${sites.length})</span>
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+              ${sites.map(s => {
+                const checked = !!state.checkedSitesToday[s.id];
+                return `
+                  <div class="rounded-2xl bg-white dark:bg-slate-900 border ${checked ? 'border-emerald-300 dark:border-emerald-700 bg-emerald-50/30 dark:bg-emerald-950/20' : 'border-slate-200 dark:border-slate-800'} p-4 shadow-sm flex flex-col justify-between gap-3">
+                    <div class="space-y-2">
+                      <div class="flex items-start justify-between gap-2">
+                        <h4 class="font-bold text-sm text-slate-900 dark:text-white leading-tight">${escapeHtml(s.name)}</h4>
+                        <span class="shrink-0 px-2 py-0.5 rounded-md text-[10px] font-bold ${badgeStyles[s.alertBadgeColor] || badgeStyles.slate}">${escapeHtml(s.alertType)}</span>
+                      </div>
+                      <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">${escapeHtml(s.desc)}</p>
+                      <p class="text-[11px] text-emerald-700 dark:text-emerald-400 font-medium bg-emerald-50/80 dark:bg-emerald-950/40 rounded-lg px-2.5 py-1.5">💡 ${escapeHtml(s.tip)}</p>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                      <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer select-none">
+                        <input type="checkbox" data-site-check="${s.id}" ${checked ? 'checked' : ''} class="w-4 h-4 accent-emerald-600 rounded" />
+                        <span>오늘 확인</span>
+                      </label>
+                      <a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-700 text-white text-xs font-bold transition-colors">바로 열기 ↗</a>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `).join('');
+      }
+
+      /* =====================================================================
+         7. RENDER: PROFILE & AI EXPANDED DOMAINS TAB
+         ===================================================================== */
+      function renderProfileTab() {
+        // Core certifications & specs toggle buttons
+        document.getElementById('profile-certs-list').innerHTML = state.profile.certs.map((c, idx) => `
+          <button data-toggle-cert="${idx}" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition-all ${
+            c.active
+              ? (c.core
+                ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+                : 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 border-slate-900 dark:border-slate-100')
+              : 'bg-white dark:bg-slate-800 text-slate-400 border-slate-200 dark:border-slate-700 line-through'
+          }">${c.core ? '⭐ ' : ''}${escapeHtml(c.name)}</button>
+        `).join('');
+
+        // Region tags (Dangye-dong public transit 90-min baseline + Chuncheon & Seongnam)
+        const renderTagGroup = (elId, items, cls) => {
+          const el = document.getElementById(elId);
+          if (!el) return;
+          el.innerHTML = items.map(r =>
+            `<span class="px-2.5 py-1 rounded-lg text-[11px] font-bold border ${cls}">${escapeHtml(r)}</span>`
+          ).join('');
+        };
+        renderTagGroup('profile-r1-list', state.profile.regionsP1, 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-900');
+        renderTagGroup('profile-t90-list', state.profile.regionsT90, 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-900');
+        renderTagGroup('profile-r2-list', state.profile.regionsP2, 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-900');
+        renderTagGroup('profile-r3-list', state.profile.regionsP3, 'bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-900');
+
+        // Detailed public transit matrix from Dangye-dong, Wonju
+        const countEl = document.getElementById('transit-region-count');
+        if (countEl) countEl.textContent = TRANSIT_REGIONS_90MIN.length;
+        const transitGrid = document.getElementById('transit-map-grid');
+        if (transitGrid) {
+          transitGrid.innerHTML = TRANSIT_REGIONS_90MIN.map(item => {
+            const cardStyle = item.band === 'under60'
+              ? 'bg-rose-50/60 dark:bg-rose-950/25 border-rose-200 dark:border-rose-900/70'
+              : item.band === 'border90'
+              ? 'bg-amber-50/60 dark:bg-amber-950/25 border-amber-200 dark:border-amber-900/70'
+              : 'bg-indigo-50/50 dark:bg-indigo-950/25 border-indigo-200 dark:border-indigo-900/70';
+            const badgeStyle = item.band === 'under60'
+              ? 'bg-rose-100 text-rose-800 dark:bg-rose-900/60 dark:text-rose-200'
+              : item.band === 'border90'
+              ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200'
+              : 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/60 dark:text-indigo-200';
+            return `
+              <div class="rounded-xl border ${cardStyle} p-3 text-xs space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-extrabold text-slate-900 dark:text-white">${item.icon} ${escapeHtml(item.name)}</span>
+                  <span class="px-2 py-0.5 rounded-md text-[10px] font-bold tabular-nums ${badgeStyle}">${escapeHtml(item.totalMinText)}</span>
+                </div>
+                <p class="font-semibold text-slate-700 dark:text-slate-200">${escapeHtml(item.hub)} · ${escapeHtml(item.route)}</p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">${escapeHtml(item.note)}</p>
+              </div>
+            `;
+          }).join('');
+        }
+
+        // Exclude keywords
+        document.getElementById('profile-exclude-list').innerHTML = state.profile.excludeKeywords.map((ex, idx) => `
+          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900">
+            <span>${escapeHtml(ex)}</span>
+            <button data-remove-exclude="${idx}" class="hover:text-rose-950 dark:hover:text-white font-bold ml-0.5">×</button>
+          </span>
+        `).join('');
+
+        // Expanded domain recommendation cards
+        document.getElementById('expanded-domains-grid').innerHTML = EXPANDED_DOMAINS.map(d => `
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-3">
+            <div>
+              <h4 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">${escapeHtml(d.title)}</h4>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${escapeHtml(d.subtitle)}</p>
+            </div>
+            <div class="text-xs space-y-1.5 text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/60 p-3 rounded-xl">
+              <p><strong class="text-emerald-700 dark:text-emerald-400">추천 직무:</strong> ${escapeHtml(d.jobs)}</p>
+              <p><strong class="text-slate-900 dark:text-slate-100">주요 기관:</strong> ${escapeHtml(d.orgs)}</p>
+            </div>
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              ${d.keywords.map(kw => {
+                const active = state.profile.activeKeywords.includes(kw);
+                return `<button data-toggle-kw="${escapeHtml(kw)}" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all ${
+                  active
+                    ? 'bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-900/50 dark:text-emerald-200 dark:border-emerald-700'
+                    : 'bg-white dark:bg-slate-800 text-slate-400 border-slate-200 dark:border-slate-700 line-through'
+                }">${active ? '+ ' : ''}${escapeHtml(kw)}</button>`;
+              }).join('')}
+            </div>
+          </div>
+        `).join('');
+      }
+
+      /* =====================================================================
+         8. RENDER: AUTOMATION & ALERTS TAB (GOOGLE ALERTS + DYNAMIC CODE)
+         ===================================================================== */
+      function buildPythonScript() {
+        const activeCertNames = state.profile.certs.filter(c => c.active).map(c => c.name);
+        const pyList = arr => JSON.stringify(arr, null, 4);
+        return `import os
+import json
+import requests
+from bs4 import BeautifulSoup
+
+# ==========================================================
+# 그린잡 레이더 자동 생성 코드 (사용자 조건 실시간 반영)
+# 기준: 강원 원주시 단계동 · 대중교통 편도 1시간 30분 이내 전체 포함
+# 무료 텔레그램 봇 + GitHub Actions(30분 주기) 자동 실행용
+# ==========================================================
+CERT_KEYWORDS = ${pyList(activeCertNames)}
+
+JOB_KEYWORDS = ${pyList(state.profile.activeKeywords)}
+
+EXCLUDE_KEYWORDS = ${pyList(state.profile.excludeKeywords)}
+
+# 1순위: 단계동 대중교통 편도 60분 이내 초근접권
+PRIORITY_1_REGIONS = ${pyList(state.profile.regionsP1)}
+# 2순위: 단계동 대중교통 편도 60~90분 통근권 (춘천·성남 정식 포함, 안성은 경계선)
+TRANSIT_90_REGIONS = ${pyList(state.profile.regionsT90)}
+# 3순위: 기존 희망권 (90분 초과 · 이주/자취 기준)
+PRIORITY_2_REGIONS = ${pyList(state.profile.regionsP2)}
+# 4순위: 부울경 희망권
+PRIORITY_3_REGIONS = ${pyList(state.profile.regionsP3)}
+
+MUST_CATCH_ORGS = [
+    "국립종자원", "국립농산물품질관리원", "농촌진흥청", "고령지농업연구소",
+    "국립산림품종관리센터", "농림축산검역본부", "산림항공본부", "국립공원공단",
+    "치악산국립공원", "한국농어촌공사", "한국농수산식품유통공사", "농정원",
+    "축산물품질평가원", "농협", "구리농수산물공사"
+]
+
+DATA_GO_KR_KEY = os.environ.get("DATA_GO_KR_KEY", "공공데이터포털_일반인증키")
+TELEGRAM_TOKEN = os.environ.get("TELEGRAM_TOKEN", "텔레그램_봇_토큰")
+TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "내_텔레그램_CHAT_ID")
+HISTORY_FILE = "sent_jobs.json"
+
+
+def load_history():
+    if os.path.exists(HISTORY_FILE):
+        with open(HISTORY_FILE, "r", encoding="utf-8") as f:
+            return set(json.load(f))
+    return set()
+
+
+def save_history(history_set):
+    with open(HISTORY_FILE, "w", encoding="utf-8") as f:
+        json.dump(list(history_set), f, ensure_ascii=False, indent=2)
+
+
+def evaluate_job(title, content="", region="", org=""):
+    full_text = f"{title} {content} {org}".lower()
+    region_org = f"{region} {title} {org}"
+
+    if any(ex.lower() in full_text for ex in EXCLUDE_KEYWORDS):
+        return None
+
+    matched_certs = [c for c in CERT_KEYWORDS if c.lower() in full_text]
+    matched_jobs = [j for j in JOB_KEYWORDS if j.lower() in full_text]
+    if not matched_certs and not matched_jobs:
+        return None
+
+    is_p1 = any(r in region_org for r in PRIORITY_1_REGIONS)
+    is_t90 = (not is_p1) and any(r in region_org for r in TRANSIT_90_REGIONS)
+    is_p2 = (not is_p1) and (not is_t90) and any(r in region_org for r in PRIORITY_2_REGIONS)
+    is_p3 = (not is_p1) and (not is_t90) and (not is_p2) and any(r in region_org for r in PRIORITY_3_REGIONS)
+    is_must = any(o in org for o in MUST_CATCH_ORGS)
+
+    if not (is_p1 or is_t90 or is_p2 or is_p3 or is_must or "전국" in region):
+        return None
+
+    badges = []
+    if is_p1:
+        badges.append("⚡[초근접-60분이내]")
+    elif is_t90:
+        badges.append("🚇[대중교통-90분이내]")
+    if matched_certs:
+        badges.append(f"⭐[자격증:{','.join(matched_certs[:3])}]")
+    if not badges:
+        badges.append("📌[관심권역]")
+
+    tags = list(dict.fromkeys(matched_certs + matched_jobs))[:5]
+    return " ".join(badges), ", ".join(tags)
+
+
+def send_telegram(badge, tags, source, org, title, region, deadline, url):
+    text = (
+        f"{badge}\\n"
+        f"<b>[{source}] {title}</b>\\n\\n"
+        f"🏢 <b>기관:</b> {org} ({region or '상세참조'})\\n"
+        f"🏷️ <b>매칭:</b> {tags}\\n"
+        f"📅 <b>마감:</b> {deadline}"
+    )
+    payload = {
+        "chat_id": TELEGRAM_CHAT_ID,
+        "text": text,
+        "parse_mode": "HTML",
+        "reply_markup": {"inline_keyboard": [[{"text": "🚀 공고 바로 열기 (직링)", "url": url}]]}
+    }
+    requests.post(f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage", json=payload, timeout=10)
+
+
+def fetch_jobalio():
+    results = []
+    try:
+        res = requests.get(
+            "https://apis.data.go.kr/1051000/recruitment/list",
+            params={"serviceKey": DATA_GO_KR_KEY, "pageNo": 1, "numOfRows": 100, "resultType": "json"},
+            timeout=15
+        ).json()
+        for item in res.get("result", []):
+            rec_id = f"ALIO_{item.get('recrutPblntSn')}"
+            title = item.get("recrutPbancTtl", "")
+            org = item.get("instNm", "")
+            content = f"{item.get('ncsCdNmLst','')} {item.get('prefCondCn','')} {item.get('aplyQlfcCn','')}"
+            region = item.get("workRgnNmLst", "")
+            deadline = item.get("pbancEndYmd", "상세참조")
+            url = item.get("srcUrl") or f"https://job.alio.go.kr/recruitview.do?idx={item.get('recrutPblntSn')}"
+            ev = evaluate_job(title, content, region, org)
+            if ev:
+                results.append((rec_id, ev[0], ev[1], "잡알리오", org, title, region, deadline, url))
+    except Exception as e:
+        print("잡알리오 오류:", e)
+    return results
+
+
+def fetch_gojobs():
+    results = []
+    try:
+        res = requests.get(
+            "https://apis.data.go.kr/1310000/gojobs/list",
+            params={"serviceKey": DATA_GO_KR_KEY, "pageNo": 1, "numOfRows": 100, "type": "json"},
+            timeout=15
+        ).json()
+        for item in res.get("body", {}).get("items", []):
+            sn = item.get("empmnPblno") or item.get("id")
+            rec_id = f"GOJOBS_{sn}"
+            title = item.get("empmnSj", "")
+            org = item.get("instNm", "")
+            content = f"{item.get('rcritRealmNm','')} {item.get('qlfReqCn','')}"
+            region = item.get("workAreaNm", "")
+            deadline = item.get("rceptEndDe", "상세참조")
+            url = f"https://www.gojobs.go.kr/apmView.do?empmnPblno={sn}"
+            ev = evaluate_job(title, content, region, org)
+            if ev:
+                results.append((rec_id, ev[0], ev[1], "나라일터", org, title, region, deadline, url))
+    except Exception as e:
+        print("나라일터 오류:", e)
+    return results
+
+
+def fetch_cleaneye():
+    results = []
+    try:
+        res = requests.get("https://job.cleaneye.go.kr/user/recruit/selectRecruitList.do",
+                           headers={"User-Agent": "Mozilla/5.0"}, timeout=15)
+        soup = BeautifulSoup(res.text, "html.parser")
+        for row in soup.select("table tbody tr"):
+            cols = row.find_all("td")
+            link = row.find("a")
+            if len(cols) < 5 or not link:
+                continue
+            title = link.get_text(strip=True)
+            org = cols[1].get_text(strip=True)
+            region = cols[2].get_text(strip=True)
+            deadline = cols[4].get_text(strip=True)
+            href = link.get("href", "")
+            url = f"https://job.cleaneye.go.kr{href}" if href.startswith("/") else "https://job.cleaneye.go.kr"
+            ev = evaluate_job(title, org, region, org)
+            if ev:
+                results.append((f"CLEANEYE_{hash(org+title)}", ev[0], ev[1], "클린아이", org, title, region, deadline, url))
+    except Exception as e:
+        print("클린아이 오류:", e)
+    return results
+
+
+def main():
+    history = load_history()
+    jobs = fetch_jobalio() + fetch_gojobs() + fetch_cleaneye()
+    jobs.sort(key=lambda x: (0 if "⚡" in x[1] else (1 if "🚇" in x[1] else 2), 0 if "⭐" in x[1] else 1))
+    sent = 0
+    for rec_id, badge, tags, src, org, title, region, deadline, url in jobs:
+        if rec_id not in history:
+            send_telegram(badge, tags, src, org, title, region, deadline, url)
+            history.add(rec_id)
+            sent += 1
+    if sent:
+        save_history(history)
+    print(f"스캔 완료: 신규 {sent}건 발송")
+
+
+if __name__ == "__main__":
+    main()`;
+      }
+
+      function buildYamlScript() {
+        return `name: GreenJob Radar Bot
+
+on:
+  schedule:
+    # 한국시간(KST) 평일 09:00 ~ 18:30 사이 30분 간격 실행
+    - cron: '0,30 0-9 * * 1-5'
+  workflow_dispatch:  # 수동 즉시 실행 버튼
+
+jobs:
+  run-radar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install requests beautifulsoup4
+      - name: Run GreenJob Alert Bot
+        env:
+          DATA_GO_KR_KEY: \${{ secrets.DATA_GO_KR_KEY }}
+          TELEGRAM_TOKEN: \${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: \${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python job_alert.py
+      - name: Save Sent History
+        run: |
+          git config --local user.email "bot@github.com"
+          git config --local user.name "GreenJobBot"
+          git add sent_jobs.json
+          git commit -m "Update sent job history" || exit 0
+          git push`;
+      }
+
+      function renderAlertsTab() {
+        const coreCerts = state.profile.certs.filter(c => c.active && c.core).map(c => `"${c.name}"`).join(' OR ') || '"종자기사" OR "식물보호기사" OR "유기농업기사"';
+        const p1 = state.profile.regionsP1.join(' OR ');
+        const t90 = state.profile.regionsT90.join(' OR ');
+
+        const googleQueries = [
+          {
+            title: '알림 ① 보유 자격증 직격 공고 (전국 핵심 기관)',
+            query: `(${coreCerts}) (채용 OR 공고 OR 기간제 OR 공무직 OR 인턴)`
+          },
+          {
+            title: '알림 ② 단계동 60분 이내 초근접권 집중 감시 (확장 직무 포함)',
+            query: `(${p1}) (농업 OR 종자 OR 병해충 OR 수목 OR 녹지 OR 유기농 OR 공원관리 OR 농업기술센터) (채용 OR 기간제 OR 공무직 OR 알바)`
+          },
+          {
+            title: '알림 ③ 60~90분 확장권 + 춘천·성남 감시 (충주·평창·강릉·영주·안동 포함)',
+            query: `(${t90}) (종자 OR 식물보호 OR 유기농 OR 병해충 OR 산림품종 OR 고령지 OR 농업기술원 OR 농업기술센터) (채용 OR 기간제 OR 공무직 OR 인턴)`
+          },
+          {
+            title: '알림 ④ 전체 주요 공공·농업·지자체 사이트 통합 감시',
+            query: `(site:job.alio.go.kr OR site:gojobs.go.kr OR site:job.cleaneye.go.kr OR site:seed.go.kr OR site:naqs.go.kr OR site:rda.go.kr OR site:qia.go.kr OR site:knps.or.kr OR site:wonju.go.kr OR site:chuncheon.go.kr OR site:state.gwd.go.kr OR site:job.seongnam.go.kr OR site:chungju.go.kr OR site:yp21.go.kr) (종자 OR 식물보호 OR 유기농 OR 병해충 OR 스마트팜 OR 농산물)`
+          }
+        ];
+
+        document.getElementById('google-alerts-cards').innerHTML = googleQueries.map(item => `
+          <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 p-3.5 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-800 dark:text-slate-100">${escapeHtml(item.title)}</span>
+              <button data-copy="${escapeHtml(item.query)}" class="shrink-0 px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition-colors">문장 복사</button>
+            </div>
+            <p class="text-[11px] font-mono text-slate-700 dark:text-emerald-200 bg-white dark:bg-slate-900 rounded-lg p-2.5 border border-slate-200 dark:border-slate-700 break-all">${escapeHtml(item.query)}</p>
+          </div>
+        `).join('');
+
+        document.getElementById('native-alert-checklist').innerHTML = NATIVE_ALERT_TASKS.map(t => {
+          const checked = !!state.nativeAlertChecks[t.id];
+          return `
+            <label class="flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer transition-colors ${
+              checked
+                ? 'bg-emerald-50/70 border-emerald-200 dark:bg-emerald-950/30 dark:border-emerald-900'
+                : 'bg-slate-50/70 border-slate-200 dark:bg-slate-800/60 dark:border-slate-700 hover:border-emerald-300'
+            }">
+              <input type="checkbox" data-native-check="${t.id}" ${checked ? 'checked' : ''} class="mt-0.5 w-4 h-4 accent-emerald-600 rounded shrink-0" />
+              <span class="text-xs sm:text-sm ${checked ? 'line-through text-slate-400' : 'text-slate-700 dark:text-slate-200'}">${escapeHtml(t.label)}</span>
+            </label>
+          `;
+        }).join('');
+
+        // Update generated code output
+        document.querySelectorAll('.code-tab-btn').forEach(btn => {
+          const active = btn.dataset.codeTab === state.activeCodeTab;
+          btn.className = active
+            ? 'code-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
+            : 'code-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800';
+        });
+        document.getElementById('generated-code-output').textContent =
+          state.activeCodeTab === 'py' ? buildPythonScript() : buildYamlScript();
+      }
+
+      /* =====================================================================
+         9. RENDER: TRACKER (ALERT LOGS + DOCUMENT CHECKLIST + SAVED JOBS)
+         ===================================================================== */
+      function renderTrackerTab() {
+        // 1. Alert Logs
+        const logContainer = document.getElementById('alert-log-list');
+        if (state.alertLogs.length === 0) {
+          logContainer.innerHTML = '<p class="text-xs text-slate-400 text-center py-8">아직 감지된 알림 기록이 없습니다.</p>';
+        } else {
+          logContainer.innerHTML = state.alertLogs.map(log => `
+            <div class="rounded-xl border p-3.5 transition-all ${
+              log.read
+                ? 'bg-slate-50/70 dark:bg-slate-800/40 border-slate-200 dark:border-slate-800'
+                : 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-800'
+            }">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                  ${!log.read ? '<span class="w-2 h-2 rounded-full bg-rose-500 shrink-0"></span>' : ''}
+                  <span class="text-[11px] font-bold text-emerald-700 dark:text-emerald-300">${escapeHtml(log.badge)}</span>
+                </div>
+                <span class="text-[10px] text-slate-400 tabular-nums shrink-0">${escapeHtml(log.time)}</span>
+              </div>
+              <p class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white mt-1">${escapeHtml(log.title)}</p>
+              <div class="flex items-center justify-between gap-2 mt-2">
+                <span class="text-[11px] text-slate-500">${escapeHtml(log.org)} · ${escapeHtml(log.source)}</span>
+                <a href="${escapeHtml(log.url)}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline">원문 열기 ↗</a>
+              </div>
+            </div>
+          `).join('');
+        }
+
+        // 2. Document checklist
+        const doneDocs = ESSENTIAL_DOCS.filter(d => !!state.docChecks[d.id]).length;
+        document.getElementById('doc-progress-badge').textContent = `${doneDocs} / ${ESSENTIAL_DOCS.length}`;
+        document.getElementById('doc-checklist-items').innerHTML = ESSENTIAL_DOCS.map(doc => {
+          const checked = !!state.docChecks[doc.id];
+          return `
+            <label class="flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer transition-colors ${
+              checked
+                ? 'bg-emerald-50/60 border-emerald-200 dark:bg-emerald-950/30 dark:border-emerald-900'
+                : 'bg-slate-50/70 border-slate-200 dark:bg-slate-800/60 dark:border-slate-700'
+            }">
+              <input type="checkbox" data-doc-check="${doc.id}" ${checked ? 'checked' : ''} class="mt-0.5 w-4 h-4 accent-emerald-600 rounded shrink-0" />
+              <div class="text-xs">
+                <p class="font-bold ${checked ? 'line-through text-slate-400' : 'text-slate-800 dark:text-slate-100'}">${escapeHtml(doc.title)}</p>
+                <p class="text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">${escapeHtml(doc.tip)}</p>
+              </div>
+            </label>
+          `;
+        }).join('');
+
+        // 3. Saved & Applied Jobs
+        const allMap = new Map(getAllJobs().map(j => [j.id, j]));
+        const mergedIds = Array.from(new Set([...state.savedJobIds, ...state.appliedJobIds]));
+        document.getElementById('tracker-saved-summary').textContent = `북마크 ${state.savedJobIds.length} · 지원완료 ${state.appliedJobIds.length}`;
+
+        const listEl = document.getElementById('tracker-saved-list');
+        if (mergedIds.length === 0) {
+          listEl.innerHTML = '<p class="text-xs text-slate-400 py-4 md:col-span-2 text-center">저장하거나 지원 완료 체크한 공고가 없습니다.</p>';
+        } else {
+          listEl.innerHTML = mergedIds.map(id => {
+            const j = allMap.get(id);
+            if (!j) return '';
+            const applied = state.appliedJobIds.includes(id);
+            const dday = getDdayInfo(j.deadline);
+            return `
+              <div class="rounded-xl border border-slate-200 dark:border-slate-700 p-3.5 flex items-start justify-between gap-3">
+                <div class="space-y-1 min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${applied ? 'bg-emerald-600 text-white' : 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300'}">${applied ? '지원완료' : '북마크'}</span>
+                    <span class="text-[10px] font-bold text-slate-500 tabular-nums">${dday.label}</span>
+                  </div>
+                  <p class="text-xs font-bold text-slate-900 dark:text-white truncate">${escapeHtml(j.title.replace(/^\[(예시|신규 감지)\]\s*/, ''))}</p>
+                  <p class="text-[11px] text-slate-500 truncate">${escapeHtml(j.org)} · ${escapeHtml(j.region)}</p>
+                </div>
+                <div class="flex gap-1 shrink-0">
+                  <button data-open-detail="${id}" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-[11px] font-semibold">보기</button>
+                  <a href="${escapeHtml(j.url)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">직링</a>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
+      /* =====================================================================
+         10. MODALS: DETAIL VIEW & ADD CUSTOM JOB
+         ===================================================================== */
+      function openJobDetailModal(jobId) {
+        const job = getAllJobs().find(j => j.id === jobId);
+        if (!job) return;
+        currentModalJobId = jobId;
+        const ev = evaluateJob(job);
+        const info = estimateJobProfile(job);
+        const dday = getDdayInfo(job.deadline);
+        const isApplied = state.appliedJobIds.includes(job.id);
+        const isSaved = state.savedJobIds.includes(job.id);
+
+        document.getElementById('modal-job-header').innerHTML = `
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300">매칭 ${ev.score}%</span>
+            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">${escapeHtml(job.source)}</span>
+            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${dday.urgent ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-600'}">${dday.label}</span>
+          </div>
+          <h3 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white leading-snug">${escapeHtml(job.title)}</h3>
+          <p class="text-xs text-slate-500">${escapeHtml(job.org)} · ${escapeHtml(job.region)} · ${escapeHtml(job.type)}</p>
+        `;
+
+        document.getElementById('modal-job-body').innerHTML = `
+          <div class="rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 p-4 space-y-1.5">
+            <p class="text-xs font-extrabold text-emerald-900 dark:text-emerald-200">🎯 왜 나에게 추천되었나요?</p>
+            ${ev.reasons.map(r => `<p class="text-xs text-emerald-800 dark:text-emerald-300">• ${escapeHtml(r)}</p>`).join('')}
+          </div>
+          ${ev.transitInfo ? `
+          <div class="rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-900 p-3.5 text-xs space-y-1">
+            <p class="font-extrabold text-indigo-900 dark:text-indigo-200">${ev.transitInfo.icon} 단계동 출발 대중교통 안내 (${escapeHtml(ev.transitInfo.totalMinText)})</p>
+            <p class="text-indigo-800 dark:text-indigo-300"><strong>출발 거점:</strong> ${escapeHtml(ev.transitInfo.hub)} · ${escapeHtml(ev.transitInfo.route)}</p>
+            <p class="text-indigo-700/90 dark:text-indigo-300/90">${escapeHtml(ev.transitInfo.note)}</p>
+          </div>` : `
+          <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 p-3 text-xs text-slate-600 dark:text-slate-300">
+            <strong>대중교통 안내:</strong> 단계동 기준 편도 1시간 30분 초과권(또는 전국/다지역 공고)으로 기존 희망권·이주/자취 기준으로 포함되었습니다.
+          </div>`}
+          <div class="space-y-1.5">
+            <p class="text-xs font-bold text-slate-700 dark:text-slate-200">주요 업무 및 급여 요약</p>
+            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">${escapeHtml(job.summary)}</p>
+            <p class="text-xs text-slate-500">📅 마감일: ${escapeHtml(job.deadline || '상세참조')}</p>
+          </div>
+          <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 p-3.5 text-xs space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-extrabold text-slate-800 dark:text-slate-100">💰 예상 임금 & 일 난이도·특징</span>
+              <span class="px-2 py-0.5 rounded-md border font-bold ${info.levelColor}">난이도 ${info.stars} (${escapeHtml(info.levelLabel)})</span>
+            </div>
+            <p class="font-bold text-emerald-700 dark:text-emerald-400">${escapeHtml(info.payText)} <span class="text-[11px] font-normal text-slate-400">(${escapeHtml(info.payNote)})</span></p>
+            <div class="flex flex-wrap gap-1.5">
+              ${info.traits.map(t => `<span class="px-2 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-medium">#${escapeHtml(t)}</span>`).join('')}
+            </div>
+          </div>
+          <div class="rounded-2xl bg-violet-50/70 dark:bg-violet-950/30 border border-violet-200 dark:border-violet-900 p-3.5 text-xs space-y-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-extrabold text-violet-900 dark:text-violet-200">🚀 장래 커리어 가치 판단</span>
+              <span class="px-2 py-0.5 rounded-md border font-extrabold ${info.careerColor}">${info.careerGrade}등급 · ${escapeHtml(info.careerTitle)}</span>
+            </div>
+            <p class="text-violet-800 dark:text-violet-300 leading-relaxed">${escapeHtml(info.careerReason)}</p>
+            <p class="text-violet-900/90 dark:text-violet-200 font-semibold">👉 다음 스텝: ${escapeHtml(info.careerNext)}</p>
+          </div>
+          <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 p-3.5 text-xs space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-extrabold text-slate-800 dark:text-slate-100">📋 합격 필요 자격증 · 요건 점검</span>
+              <span class="text-[11px] font-semibold text-slate-500">
+                <span class="text-rose-600 dark:text-rose-400">● 보유(빨간색)</span> · <span class="text-blue-600 dark:text-blue-400">● 따야함/준비(파란색)</span>
+              </span>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${getRequirementChecks(job).map(req => req.owned
+                ? `<span class="px-2 py-1 rounded-lg border font-bold bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-900">✓ ${escapeHtml(req.text)}</span>`
+                : `<span class="px-2 py-1 rounded-lg border font-bold bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-900">+ ${escapeHtml(req.text)}</span>`
+              ).join('')}
+            </div>
+          </div>
+          <div class="rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 p-3 text-xs text-amber-900 dark:text-amber-200">
+            <strong>서류 준비 꿀팁:</strong> 정부24 등본 PDF 저장 옵션(뒷자리 포함 여부)과 VMS 봉사인증서 뒷장 실적내역서 누락 여부를 접수 전 꼭 확인하세요!
+          </div>
+        `;
+
+        document.getElementById('modal-job-footer').innerHTML = `
+          <button id="modal-btn-save" class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800">${isSaved ? '북마크 해제' : '북마크 저장'}</button>
+          <button id="modal-btn-apply" class="px-3.5 py-2 rounded-xl border ${isApplied ? 'bg-slate-800 text-white border-slate-800' : 'border-emerald-300 text-emerald-700 dark:text-emerald-300'} text-xs font-bold">${isApplied ? '✓ 지원완료 취소' : '지원완료 표시'}</button>
+          <a href="${escapeHtml(job.url)}" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">원문 사이트 이동 ↗</a>
+        `;
+
+        const modal = document.getElementById('modal-job-detail');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+
+        document.getElementById('modal-btn-save').onclick = () => {
+          toggleSaveJob(jobId);
+          openJobDetailModal(jobId);
+        };
+        document.getElementById('modal-btn-apply').onclick = () => {
+          toggleApplyJob(jobId);
+          openJobDetailModal(jobId);
+        };
+      }
+
+      function closeJobDetailModal() {
+        const modal = document.getElementById('modal-job-detail');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      function toggleSaveJob(id) {
+        const idx = state.savedJobIds.indexOf(id);
+        if (idx >= 0) {
+          state.savedJobIds.splice(idx, 1);
+          showToast('북마크에서 해제했습니다.', 'info');
+        } else {
+          state.savedJobIds.push(id);
+          showToast('북마크에 저장했습니다.', 'success');
+        }
+        saveState();
+        renderFeed();
+        renderTrackerTab();
+      }
+
+      function toggleApplyJob(id) {
+        const idx = state.appliedJobIds.indexOf(id);
+        if (idx >= 0) {
+          state.appliedJobIds.splice(idx, 1);
+          showToast('지원 완료 표시를 취소했습니다.', 'info');
+        } else {
+          state.appliedJobIds.push(id);
+          showToast('지원 완료로 기록했습니다! 화이팅 💪', 'success');
+        }
+        saveState();
+        renderFeed();
+        renderTrackerTab();
+      }
+
+      /* =====================================================================
+         11. SIMULATED REAL-TIME UPDATE SCAN & BROWSER NOTIFICATION TEST
+         ===================================================================== */
+      function runSimulatedScan() {
+        const icon = document.getElementById('scan-icon');
+        icon.classList.add('animate-spin');
+
+        setTimeout(() => {
+          icon.classList.remove('animate-spin');
+          const remaining = SIMULATED_NEW_UPDATES.filter(j => !state.discoveredNewIds.includes(j.id));
+          const nowStr = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+          state.lastScanText = `마지막 예시 스캔: 오늘 ${nowStr}`;
+
+          if (remaining.length > 0) {
+            const nextJob = remaining[0];
+            state.discoveredNewIds.unshift(nextJob.id);
+            const ev = evaluateJob(nextJob);
+            state.alertLogs.unshift({
+              id: 'LOG_' + Date.now(),
+              time: `2026-12-20 ${nowStr}`,
+              badge: ev.regionTier === 'p1' ? '⚡[초근접-60분]' : (ev.regionTier === 't90' ? '🚇[대중교통-90분]' : '⭐[신규매칭]'),
+              title: nextJob.title,
+              org: nextJob.org,
+              source: nextJob.source,
+              url: nextJob.url,
+              read: false
+            });
+            saveState();
+            playChime();
+            showToast(`🔔 [예시 스캔] 신규 맞춤 공고 1건 발견: ${nextJob.org}`, 'success');
+            tryBrowserNotify(`🔥 [그린잡 레이더] ${nextJob.org}`, nextJob.title);
+          } else {
+            saveState();
+            showToast('시뮬레이션 예시 공고는 모두 업데이트되었습니다. 실제 알림은 [자동 알림 세팅]을 이용해 주세요.', 'info');
+          }
+
+          renderFeed();
+          if (state.activeTab === 'tracker') renderTrackerTab();
+        }, 650);
+      }
+
+      function tryBrowserNotify(title, body) {
+        try {
+          if (!('Notification' in window)) return false;
+          if (Notification.permission === 'granted') {
+            new Notification(title, { body });
+            return true;
+          }
+        } catch (err) {
+          console.warn('Browser notification blocked in iframe:', err);
+        }
+        return false;
+      }
+
+      function handleBrowserNotifTest() {
+        playChime();
+        try {
+          if (!('Notification' in window)) {
+            showToast('이 환경에서는 시스템 푸시 대신 앱 내 알림·구글 알리미를 권장합니다.', 'warning');
+            return;
+          }
+          if (Notification.permission === 'granted') {
+            new Notification('🔥 [그린잡 레이더 테스트]', {
+              body: '국립종자원 강원지원 신규 기간제 공고가 감지되었습니다! (테스트)'
+            });
+            showToast('브라우저 푸시 알림 테스트를 보냈습니다!', 'success');
+          } else if (Notification.permission !== 'denied') {
+            Notification.requestPermission().then(perm => {
+              if (perm === 'granted') {
+                new Notification('🔥 [그린잡 레이더 테스트]', {
+                  body: '알림 허용 완료! 예시 테스트 알림입니다.'
+                });
+                showToast('브라우저 알림 권한이 켜졌습니다!', 'success');
+              } else {
+                showToast('브라우저 알림이 차단되어 앱 내 알림으로 표시됩니다.', 'info');
+              }
+            }).catch(() => {
+              showToast('미리보기 창에서는 권한 요청이 제한될 수 있습니다. 구글 알리미·고용24를 함께 설정하세요!', 'info');
+            });
+          } else {
+            showToast('브라우저 설정에서 알림이 차단되어 있습니다.', 'warning');
+          }
+        } catch (err) {
+          showToast('테스트 알림 완료! (앱 내 알림음 및 배너 작동 확인)', 'success');
+        }
+      }
+
+      // Optional live API test (transparent CORS handling)
+      async function testDataGoKrApi() {
+        const key = document.getElementById('input-api-key').value.trim();
+        const statusBox = document.getElementById('api-test-status');
+        statusBox.classList.remove('hidden');
+
+        if (!key) {
+          statusBox.className = 'rounded-xl p-3 text-xs bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800';
+          statusBox.textContent = '공공데이터포털 일반인증키(Decoding)를 먼저 입력해 주세요.';
+          return;
+        }
+
+        statusBox.className = 'rounded-xl p-3 text-xs bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300';
+        statusBox.textContent = '잡알리오 오픈API(15125273) 호출 시도 중...';
+
+        try {
+          const url = `https://apis.data.go.kr/1051000/recruitment/list?serviceKey=${encodeURIComponent(key)}&pageNo=1&numOfRows=5&resultType=json`;
+          const res = await fetch(url);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          const items = data.result || [];
+          if (items.length === 0) {
+            statusBox.className = 'rounded-xl p-3 text-xs bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800';
+            statusBox.textContent = '응답은 왔으나 공고 목록이 비어 있습니다. 인증키 승인 상태나 파라미터를 확인해 주세요.';
+            return;
+          }
+          // Import returned live postings into customJobs!
+          let added = 0;
+          items.forEach(item => {
+            const id = `API_ALIO_${item.recrutPblntSn || Math.random()}`;
+            if (!state.customJobs.some(j => j.id === id)) {
+              state.customJobs.unshift({
+                id,
+                source: '잡알리오 (실시간 API)',
+                sourceId: 'jobalio',
+                org: item.instNm || '공공기관',
+                title: item.recrutPbancTtl || '채용 공고',
+                region: item.workRgnNmLst || '전국',
+                type: '공공기관',
+                category: '농업·농정',
+                deadline: item.pbancEndYmd ? `${item.pbancEndYmd.slice(0,4)}-${item.pbancEndYmd.slice(4,6)}-${item.pbancEndYmd.slice(6,8)}` : '2027-01-31',
+                posted: '2026-12-20',
+                summary: `${item.ncsCdNmLst || ''} ${item.prefCondCn || ''}`.trim() || '실시간 API 수신 공고',
+                requirements: [item.ncsCdNmLst || '상세 공고문 확인'].filter(Boolean),
+                url: item.srcUrl || `https://job.alio.go.kr/recruitview.do?idx=${item.recrutPblntSn}`,
+                isExpanded: false
+              });
+              added++;
+            }
+          });
+          saveState();
+          renderFeed();
+          statusBox.className = 'rounded-xl p-3 text-xs bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800';
+          statusBox.textContent = `성공! 실시간 잡알리오 공고 ${added}건을 맞춤 피드에 추가했습니다.`;
+          showToast(`실시간 API 공고 ${added}건 연동 성공!`, 'success');
+        } catch (err) {
+          statusBox.className = 'rounded-xl p-3 text-xs bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200 border border-rose-200 dark:border-rose-800 leading-relaxed';
+          statusBox.textContent = `브라우저 보안(CORS) 또는 인증키 오류로 직접 호출이 차단되었습니다 (${err.message}). 위 Python 코드 + GitHub Actions(무료 서버)를 사용하면 CORS 없이 24시간 100% 정상 수집됩니다!`;
+        }
+      }
+
+      /* =====================================================================
+         12. EVENT LISTENERS BINDING
+         ===================================================================== */
+      function bindEvents() {
+        // Navigation buttons
+        document.querySelectorAll('[data-tab]').forEach(btn => {
+          btn.addEventListener('click', () => setActiveTab(btn.dataset.tab));
+        });
+        document.querySelectorAll('[data-goto-tab]').forEach(btn => {
+          btn.addEventListener('click', () => setActiveTab(btn.dataset.gotoTab));
+        });
+        document.getElementById('btn-home-logo').addEventListener('click', () => setActiveTab('feed'));
+
+        // Theme & Sound toggles
+        document.getElementById('btn-theme-toggle').addEventListener('click', () => {
+          const isDark = document.documentElement.classList.contains('dark');
+          state.theme = isDark ? 'light' : 'dark';
+          saveState();
+          applyTheme();
+          renderCharts();
+        });
+        document.getElementById('btn-sound-toggle').addEventListener('click', () => {
+          state.soundEnabled = !state.soundEnabled;
+          saveState();
+          updateSoundIcons();
+          showToast(state.soundEnabled ? '알림음을 켰습니다.' : '알림음을 껐습니다.', 'info');
+        });
+
+        // Simulated Scan button
+        document.getElementById('btn-scan-now').addEventListener('click', runSimulatedScan);
+
+        // Feed search, filters, sorting
+        document.getElementById('feed-search').addEventListener('input', e => {
+          state.filters.search = e.target.value;
+          saveState();
+          renderFeed();
+        });
+        document.getElementById('feed-source-filter').addEventListener('change', e => {
+          state.filters.sourceId = e.target.value;
+          saveState();
+          renderFeed();
+        });
+        document.getElementById('feed-sort').addEventListener('change', e => {
+          state.filters.sort = e.target.value;
+          saveState();
+          renderFeed();
+        });
+        document.getElementById('toggle-expanded').addEventListener('change', e => {
+          state.filters.includeExpanded = e.target.checked;
+          saveState();
+          renderFeed();
+        });
+        document.getElementById('toggle-saved-only').addEventListener('change', e => {
+          state.filters.savedOnly = e.target.checked;
+          saveState();
+          renderFeed();
+        });
+
+        const resetFilters = () => {
+          state.filters = Object.assign({}, DEFAULT_STATE.filters);
+          saveState();
+          populateSourceDropdown();
+          renderFeed();
+        };
+        document.getElementById('btn-reset-filters').addEventListener('click', resetFilters);
+        document.getElementById('btn-empty-reset').addEventListener('click', resetFilters);
+
+        // Delegated clicks for dynamic elements
+        document.body.addEventListener('click', e => {
+          const regionBtn = e.target.closest('[data-region]');
+          if (regionBtn) {
+            state.filters.regionTier = regionBtn.dataset.region;
+            saveState();
+            renderFeed();
+            return;
+          }
+          const typeBtn = e.target.closest('[data-type]');
+          if (typeBtn) {
+            state.filters.jobType = typeBtn.dataset.type;
+            saveState();
+            renderFeed();
+            return;
+          }
+          const detailBtn = e.target.closest('[data-open-detail]');
+          if (detailBtn) {
+            openJobDetailModal(detailBtn.dataset.openDetail);
+            return;
+          }
+          const saveBtn = e.target.closest('[data-toggle-save]');
+          if (saveBtn) {
+            toggleSaveJob(saveBtn.dataset.toggleSave);
+            return;
+          }
+          const applyBtn = e.target.closest('[data-toggle-apply]');
+          if (applyBtn) {
+            toggleApplyJob(applyBtn.dataset.toggleApply);
+            return;
+          }
+          const copyBtn = e.target.closest('[data-copy]');
+          if (copyBtn) {
+            copyTextSafe(copyBtn.dataset.copy, `복사 완료: ${copyBtn.dataset.copy.slice(0, 26)}${copyBtn.dataset.copy.length > 26 ? '...' : ''}`);
+            return;
+          }
+          const certBtn = e.target.closest('[data-toggle-cert]');
+          if (certBtn) {
+            const idx = Number(certBtn.dataset.toggleCert);
+            state.profile.certs[idx].active = !state.profile.certs[idx].active;
+            saveState();
+            renderProfileTab();
+            renderFeed();
+            return;
+          }
+          const rmExBtn = e.target.closest('[data-remove-exclude]');
+          if (rmExBtn) {
+            const idx = Number(rmExBtn.dataset.removeExclude);
+            state.profile.excludeKeywords.splice(idx, 1);
+            saveState();
+            renderProfileTab();
+            renderFeed();
+            return;
+          }
+          const kwBtn = e.target.closest('[data-toggle-kw]');
+          if (kwBtn) {
+            const kw = kwBtn.dataset.toggleKw;
+            const i = state.profile.activeKeywords.indexOf(kw);
+            if (i >= 0) state.profile.activeKeywords.splice(i, 1);
+            else state.profile.activeKeywords.push(kw);
+            saveState();
+            renderProfileTab();
+            renderFeed();
+            return;
+          }
+          const codeTabBtn = e.target.closest('[data-code-tab]');
+          if (codeTabBtn) {
+            state.activeCodeTab = codeTabBtn.dataset.codeTab;
+            saveState();
+            renderAlertsTab();
+            return;
+          }
+        });
+
+        // Delegated checkbox changes
+        document.body.addEventListener('change', e => {
+          if (e.target.dataset.siteCheck) {
+            const id = e.target.dataset.siteCheck;
+            state.checkedSitesToday[id] = e.target.checked;
+            saveState();
+            renderSitesTab();
+          }
+          if (e.target.dataset.nativeCheck) {
+            state.nativeAlertChecks[e.target.dataset.nativeCheck] = e.target.checked;
+            saveState();
+            renderAlertsTab();
+          }
+          if (e.target.dataset.docCheck) {
+            state.docChecks[e.target.dataset.docCheck] = e.target.checked;
+            saveState();
+            renderTrackerTab();
+          }
+        });
+
+        // Sites reset checks
+        document.getElementById('btn-reset-site-checks').addEventListener('click', () => {
+          state.checkedSitesToday = {};
+          saveState();
+          renderSitesTab();
+          showToast('오늘 확인 체크를 초기화했습니다.', 'info');
+        });
+
+        // Add Certification & Exclude Keywords
+        document.getElementById('btn-add-cert').addEventListener('click', () => {
+          const inp = document.getElementById('input-new-cert');
+          const val = inp.value.trim();
+          if (!val) return;
+          state.profile.certs.push({ name: val, active: true, core: true });
+          inp.value = '';
+          saveState();
+          renderProfileTab();
+          renderFeed();
+          showToast(`자격증 '${val}' 추가 완료! 매칭 점수 재계산됨`, 'success');
+        });
+        document.getElementById('btn-add-exclude').addEventListener('click', () => {
+          const inp = document.getElementById('input-new-exclude');
+          const val = inp.value.trim();
+          if (!val) return;
+          if (!state.profile.excludeKeywords.includes(val)) state.profile.excludeKeywords.push(val);
+          inp.value = '';
+          saveState();
+          renderProfileTab();
+          renderFeed();
+          showToast(`제외 키워드 '${val}' 적용 완료`, 'info');
+        });
+
+        // Alerts tab buttons
+        document.getElementById('btn-test-browser-notif').addEventListener('click', handleBrowserNotifTest);
+        document.getElementById('btn-copy-python').addEventListener('click', () => copyTextSafe(buildPythonScript(), 'job_alert.py 전체 코드가 복사되었습니다!'));
+        document.getElementById('btn-copy-yaml').addEventListener('click', () => copyTextSafe(buildYamlScript(), 'GitHub Actions cron.yml 코드가 복사되었습니다!'));
+        document.getElementById('btn-test-api').addEventListener('click', testDataGoKrApi);
+
+        // Tracker Mark All Read
+        document.getElementById('btn-mark-all-read').addEventListener('click', () => {
+          state.alertLogs.forEach(l => (l.read = true));
+          saveState();
+          renderTrackerTab();
+          renderFeed();
+          showToast('모든 알림을 읽음 처리했습니다.', 'info');
+        });
+
+        // Modals open/close
+        document.getElementById('btn-close-job-modal').addEventListener('click', closeJobDetailModal);
+        document.getElementById('modal-job-detail').addEventListener('click', e => {
+          if (e.target.id === 'modal-job-detail') closeJobDetailModal();
+        });
+
+        const addModal = document.getElementById('modal-add-job');
+        const closeAddModal = () => {
+          addModal.classList.add('hidden');
+          addModal.classList.remove('flex');
+        };
+        document.getElementById('btn-open-add-job').addEventListener('click', () => {
+          addModal.classList.remove('hidden');
+          addModal.classList.add('flex');
+        });
+        document.getElementById('btn-close-add-modal').addEventListener('click', closeAddModal);
+        document.getElementById('btn-cancel-add-job').addEventListener('click', closeAddModal);
+        addModal.addEventListener('click', e => {
+          if (e.target.id === 'modal-add-job') closeAddModal();
+        });
+
+        // Submit custom job form
+        document.getElementById('form-add-job').addEventListener('submit', e => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          const newJob = {
+            id: 'CUSTOM_' + Date.now(),
+            title: String(fd.get('title') || '').trim(),
+            org: String(fd.get('org') || '').trim(),
+            source: String(fd.get('source') || '직접 등록').trim(),
+            sourceId: 'custom',
+            region: String(fd.get('region') || '').trim(),
+            type: String(fd.get('type') || '기간제/임기제'),
+            category: '농업·농정',
+            deadline: String(fd.get('deadline') || '2027-01-31'),
+            posted: new Date().toISOString().slice(0, 10),
+            salary: String(fd.get('salary') || '').trim(),
+            url: String(fd.get('url') || 'https://www.gojobs.go.kr/').trim() || 'https://www.gojobs.go.kr/',
+            summary: String(fd.get('summary') || '').trim() || '직접 등록한 관심 공고입니다.',
+            requirements: [],
+            isExpanded: false
+          };
+          state.customJobs.unshift(newJob);
+          state.savedJobIds.unshift(newJob.id);
+          const ev = evaluateJob(newJob);
+          state.alertLogs.unshift({
+            id: 'LOG_' + Date.now(),
+            time: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }),
+            badge: `📌[직접등록·매칭${ev.score}%]`,
+            title: newJob.title,
+            org: newJob.org,
+            source: newJob.source,
+            url: newJob.url,
+            read: false
+          });
+          saveState();
+          e.target.reset();
+          closeAddModal();
+          renderFeed();
+          playChime();
+          showToast(`등록 완료! 자동 매칭 점수: ${ev.score}%`, 'success');
+        });
+
+        // Responsive redraw for D3 charts on resize
+        let resizeTimer;
+        window.addEventListener('resize', () => {
+          clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(() => {
+            if (state.activeTab === 'feed') renderCharts();
+          }, 180);
+        });
+      }
+
+      /* =====================================================================
+         13. INITIALIZATION
+         ===================================================================== */
+      function init() {
+        applyTheme();
+        updateSoundIcons();
+        populateSourceDropdown();
+        bindEvents();
+        renderSitesTab();
+        renderProfileTab();
+        renderAlertsTab();
+        renderTrackerTab();
+        renderFeed();
+        setActiveTab(state.activeTab || 'feed');
+      }
+
+      if (document.readyState === 'loading') {
+        window.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
