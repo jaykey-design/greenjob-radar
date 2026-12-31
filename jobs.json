@@ -1,5 +1,64 @@
 {
-  "updated_at": "2026-12-30 10:17",
-  "count": 0,
-  "jobs": []
+  "updated_at": "2026-12-31 00:47",
+  "count": 3,
+  "jobs": [
+    {
+      "id": "ALIO_308510",
+      "source": "잡알리오 (실시간)",
+      "sourceId": "jobalio",
+      "org": "한국환경보전원",
+      "title": "한국환경보전원 광역울타리관리팀 기간제 직원 채용 공고",
+      "region": "서울,대구,대전",
+      "type": "비정규직",
+      "category": "종자·연구",
+      "deadline": "2027-01-13",
+      "posted": "2026-12-30",
+      "salary": "",
+      "url": "https://www.keci.or.kr/common/bbs/selectBbs.do?bbs_code=A1003&bbs_seq=8895&sch_sort_col=&sch_sort=&sch_type=&row_per_page=&sch_text=&currentPage=1",
+      "summary": "환경.에너지.안전 국가유공자 등 법정/특별/경력 가점 대상자, 관련 자격증(환경,조경,토목,안전관리) 소지자, 운전면허 소지자(실제 운전가능자), 초경량비행장치 조종자(3종 이상), 자격 관련 분야 근무 경력자 - 「국가공무원법」 제33조 각 호에 해당되지 않는 자",
+      "requirements": [
+        "환경.에너지.안전"
+      ],
+      "isExpanded": false
+    },
+    {
+      "id": "ALIO_308503",
+      "source": "잡알리오 (실시간)",
+      "sourceId": "jobalio",
+      "org": "한국농수산식품유통공사",
+      "title": "2027년 제1차 기간제 근로자(휴직대체인력) 채용(일반행정지원)",
+      "region": "부산,인천,대전,경기,강원,전남광주",
+      "type": "비정규직",
+      "category": "유통·경영융합",
+      "deadline": "2027-01-14",
+      "posted": "2026-12-30",
+      "salary": "",
+      "url": "https://atrecruitment.recruiter.co.kr/app/jobnotice/view?systemKindCode=MRS2&jobnoticeSn=276649",
+      "summary": "사업관리,경영.회계.사무 장애인, 취업지원대상자, 의사상자, 저소득층(본인/자녀), 북한이탈주민(본인/자녀), 다문화가족 자녀, 한부모 가족 지원 대상자, 경력단절여성(1년이상), 자립준비청년 □ (기본자격) 임용예정일부터 근무 가능한 자, 공사 채용절차 수행 가능한 자\r\n□ (연령) 임용예정일 기준 공사 정년(60세) 미만인 자\r\n□ (학력) 제한없음\r\n□ (경력) 제한없음",
+      "requirements": [
+        "사업관리",
+        "경영.회계.사무"
+      ],
+      "isExpanded": false
+    },
+    {
+      "id": "ALIO_308500",
+      "source": "잡알리오 (실시간)",
+      "sourceId": "jobalio",
+      "org": "국립공원공단",
+      "title": "[다도해서부] 다도해해상국립공원서부사무소 국립공원지킴이 2차 채용 공고",
+      "region": "전남광주",
+      "type": "비정규직",
+      "category": "유기농·품질",
+      "deadline": "2027-01-12",
+      "posted": "2026-12-30",
+      "salary": "",
+      "url": "https://www.knps.or.kr/front/portal/recruit/recruitDtl.do?menuNo=7070064&emplyId=EMPM020266",
+      "summary": "환경.에너지.안전 국립공원 지역주민, 관련분야 경력자, 취업지원대상자, 봉사활동 실적 보유자, 취업취약계층 - 학력·전공, 나이 제한 없음\r\n- 공단 인사규정 제18조(결격사유)에 해당되지 않는 자\r\n- (추가채용) 소득·자산 기준 초과자 참여 가능하나, 전형 단계별 감점 및 후순위로 선발 (공고문 참조)\r\n- 직접일자리사업 반복 및 중복참여자는 참여 제한 (공고문 참조)",
+      "requirements": [
+        "환경.에너지.안전"
+      ],
+      "isExpanded": false
+    }
+  ]
 }
